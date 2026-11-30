@@ -30,6 +30,7 @@ import { switchMode, useMode } from '../lib/mode'
  * 내비게이션 메뉴 정의 — 메뉴를 추가/변경할 때는 이 배열만 수정하면
  * PC 사이드바, 태블릿 아이콘 바, 모바일 하단 탭/전체 메뉴에 모두 반영됩니다.
  *   tab: true 인 항목만 모바일 하단 탭에 표시 (나머지는 '전체' 메뉴)
+ *   game: true 인 항목은 구분선 아래 게임 묶음(나의 동물 · 보관함 · 업적 · 친구)에 표시
  */
 interface NavItem {
   to: string
@@ -37,6 +38,7 @@ interface NavItem {
   short: string
   icon: ReactNode
   tab: boolean
+  game?: boolean
 }
 const NAV: NavItem[] = [
   {
@@ -80,10 +82,14 @@ const NAV: NavItem[] = [
     short: '동물',
     icon: <PawIcon />,
     tab: false,
+    game: true,
   },
 ]
 
-/** 준비 중인 메뉴 — 아직 기능이 없어 누를 수 없게 표시만 합니다. 기능을 만들면 NAV로 옮기세요. */
+const PLANNER_NAV = NAV.filter((n) => !n.game)
+const GAME_NAV = NAV.filter((n) => n.game)
+
+/** 준비 중인 게임 메뉴 — 아직 기능이 없어 누를 수 없게 표시만 합니다. 기능을 만들면 NAV로 옮기세요(game: true). */
 const SOON: { label: string; icon: ReactNode }[] = [
   { label: '보관함', icon: <BagIcon /> },
   { label: '업적', icon: <TrophyIcon /> },
@@ -133,6 +139,26 @@ const ActiveBar = () => (
   <span className="absolute top-2.5 bottom-2.5 left-0 w-1 animate-bar-in rounded-r-full bg-brand" aria-hidden="true" />
 )
 
+/** 사이드바 메뉴 한 줄 */
+const sideLink = (n: NavItem) => (
+  <NavLink
+    key={n.to}
+    to={n.to}
+    title={n.label}
+    className={({ isActive }) =>
+      `${sideItem} ${isActive ? 'bg-brand-soft/50 font-semibold text-brand-ink' : 'text-ink-muted hover:bg-surface-hover hover:text-ink'}`
+    }
+  >
+    {({ isActive }) => (
+      <>
+        {isActive && <ActiveBar />}
+        <span className={`shrink-0 transition ${isActive ? 'text-brand' : 'group-hover:-translate-y-px'}`}>{n.icon}</span>
+        <span className="hidden lg:inline">{n.label}</span>
+      </>
+    )}
+  </NavLink>
+)
+
 function Sidebar({ user }: { user: User }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col overflow-hidden border-r border-line bg-sidebar md:flex lg:w-60">
@@ -155,26 +181,12 @@ function Sidebar({ user }: { user: User }) {
 
       {/* 중앙: 메뉴 */}
       <nav className="flex flex-col gap-1 px-3 lg:px-4" aria-label="주 메뉴" data-tour="nav">
-        {NAV.map((n) => (
-          <NavLink
-            key={n.to}
-            to={n.to}
-            title={n.label}
-            className={({ isActive }) =>
-              `${sideItem} ${isActive ? 'bg-brand-soft/50 font-semibold text-brand-ink' : 'text-ink-muted hover:bg-surface-hover hover:text-ink'}`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                {isActive && <ActiveBar />}
-                <span className={`shrink-0 transition ${isActive ? 'text-brand' : 'group-hover:-translate-y-px'}`}>{n.icon}</span>
-                <span className="hidden lg:inline">{n.label}</span>
-              </>
-            )}
-          </NavLink>
-        ))}
+        {PLANNER_NAV.map(sideLink)}
 
-        <div className="my-2 border-t border-dashed border-line" aria-hidden="true" />
+        {/* 게임 묶음 */}
+        <div className="mx-1 my-2 border-t border-line-strong" aria-hidden="true" />
+
+        {GAME_NAV.map(sideLink)}
 
         {SOON.map((s) => (
           <div
@@ -307,7 +319,17 @@ function MobileMenu({ user, onClose, onLogout }: { user: User; onClose: () => vo
         <ModeSwitchRow />
 
         <div className="space-y-0.5">
-          {NAV.filter((n) => !n.tab).map((n) => (
+          {PLANNER_NAV.filter((n) => !n.tab).map((n) => (
+            <Link key={n.to} to={n.to} className={row}>
+              <span className="text-brand">{n.icon}</span>
+              {n.label}
+            </Link>
+          ))}
+        </div>
+
+        {/* 게임 묶음 */}
+        <div className="mt-2 space-y-0.5 border-t border-line pt-2">
+          {GAME_NAV.map((n) => (
             <Link key={n.to} to={n.to} className={row}>
               <span className="text-brand">{n.icon}</span>
               {n.label}
