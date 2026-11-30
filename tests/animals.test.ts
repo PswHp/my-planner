@@ -63,18 +63,17 @@ describe('액세서리 도감', () => {
     expectStatus(res, 200)
     const body = res.body as { owned: unknown[]; total: number; byRarity: Record<string, { owned: number; total: number }> }
     assert.deepEqual(body.owned, [])
-    assert.equal(body.total, 13)
+    assert.equal(body.total, 44)
     assert.deepEqual(body.byRarity, {
-      N: { owned: 0, total: 4 },
-      R: { owned: 0, total: 4 },
-      SR: { owned: 0, total: 3 },
-      SSR: { owned: 0, total: 2 },
+      N: { owned: 0, total: 16 },
+      R: { owned: 0, total: 9 },
+      SR: { owned: 0, total: 14 },
+      SSR: { owned: 0, total: 5 },
     })
     assert.deepEqual((res.body as { bySlot: unknown }).bySlot, {
-      body: { owned: 0, total: 1 },
-      neck: { owned: 0, total: 6 },
-      face: { owned: 0, total: 3 },
-      head: { owned: 0, total: 3 },
+      neck: { owned: 0, total: 16 },
+      face: { owned: 0, total: 8 },
+      head: { owned: 0, total: 20 },
     })
   })
 
@@ -163,8 +162,8 @@ describe('액세서리 착용 (PUT /api/equips)', () => {
       'bandana',
       'scarf',
       'square_glasses',
-      'mint_hat',
-      'berry_beret',
+      'aurora_crown',
+      'daisy_crown',
     ].find((id) => !owned.has(id))!
     const slotOf: Record<string, string> = {
       flower_clip: 'head',
@@ -174,8 +173,8 @@ describe('액세서리 착용 (PUT /api/equips)', () => {
       bandana: 'neck',
       scarf: 'neck',
       square_glasses: 'face',
-      mint_hat: 'head',
-      berry_beret: 'head',
+      aurora_crown: 'head',
+      daisy_crown: 'head',
     }
 
     expectStatus(await put('dog', slotOf[notOwned], notOwned), 400) // 갖고 있지 않음

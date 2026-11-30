@@ -169,7 +169,7 @@ function OddsCard() {
     const n =
       kind === 'animal'
         ? ANIMALS.filter((a) => a.rarity === rarity).length
-        : ACCESSORIES.filter((a) => a.rarity === rarity && a.id !== 'sage_vest').length
+        : ACCESSORIES.filter((a) => a.rarity === rarity && !a.event).length
     return n ? Math.round((pct / n) * 1000) / 1000 : 0
   }
   return (

@@ -76,13 +76,13 @@ export interface AccessoryCollection {
     name: string
     rarity: Rarity
     description: string
-    slot: 'body' | 'neck' | 'face' | 'head'
+    slot: 'neck' | 'face' | 'head'
     species: string[] | null
     acquired_at: string
   }[]
   total: number
   byRarity: Record<Rarity, { owned: number; total: number }>
-  bySlot: Record<'body' | 'neck' | 'face' | 'head', { owned: number; total: number }>
+  bySlot: Record<'neck' | 'face' | 'head', { owned: number; total: number }>
 }
 
 /** 지갑 · 상자 · 누적 횟수 (잔액을 바꾸는 요청의 응답) */

@@ -25,11 +25,12 @@ export const ANIMALS: Animal[] = [
   { id: 'fox', name: '여우', rarity: 'N', w: 208 },
   { id: 'hamster', name: '햄스터', rarity: 'N', w: 208 },
   { id: 'penguin', name: '펭귄', rarity: 'N', w: 208 },
-  { id: 'cream_cat', name: '크림 고양이', rarity: 'R', w: 208, placeholder: true },
+  { id: 'cream_cat', name: '고등어 고양이', rarity: 'R', w: 208 },
   { id: 'caramel_dog', name: '캐러멜 강아지', rarity: 'R', w: 208, placeholder: true },
+  { id: 'calico_cat', name: '삼색 고양이', rarity: 'SR', w: 208 },
   { id: 'silver_rabbit', name: '은빛 토끼', rarity: 'SR', w: 208, placeholder: true },
   { id: 'honey_bear', name: '꿀빛 곰', rarity: 'SR', w: 208, placeholder: true },
-  { id: 'moon_cat', name: '달빛 고양이', rarity: 'SSR', w: 208, placeholder: true },
+  { id: 'moon_cat', name: '달빛 고양이', rarity: 'SSR', w: 208 },
   { id: 'star_rabbit', name: '별빛 토끼', rarity: 'SSR', w: 208, placeholder: true },
 ]
 

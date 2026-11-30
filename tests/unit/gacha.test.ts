@@ -27,16 +27,16 @@ const seq = (...values: number[]) => {
 }
 
 describe('출시 목록 · 확률표', () => {
-  test('액세서리 12종 + 이벤트 조끼, 동물 13종 (N 7 · R 2 · SR 2 · SSR 2)', () => {
+  test('뽑기 액세서리 43종(N 15 · R 9 · SR 14 · SSR 5) + 이벤트 이름표 목걸이, 데일루미 14종 (N 7 · R 2 · SR 3 · SSR 2)', () => {
     const byRarity = (list: { rarity: string; pool?: boolean }[], r: string) =>
       list.filter((x) => x.rarity === r && x.pool !== false).length
     assert.deepEqual(
       ['N', 'R', 'SR', 'SSR'].map((r) => byRarity(ACCESSORIES, r)),
-      [4, 4, 2, 2],
+      [15, 9, 14, 5],
     )
     assert.deepEqual(
       ['N', 'R', 'SR', 'SSR'].map((r) => byRarity(ANIMALS, r)),
-      [7, 2, 2, 2],
+      [7, 2, 3, 2],
     )
     assert.deepEqual(
       poolOf('animal', 'N'),
@@ -45,7 +45,7 @@ describe('출시 목록 · 확률표', () => {
     )
     assert.deepEqual(
       ACCESSORIES.filter((a) => !a.pool).map((a) => [a.id, a.slot]),
-      [['sage_vest', 'body']],
+      [['blue_tag_collar', 'neck']],
     )
   })
 
@@ -95,12 +95,12 @@ describe('출시 목록 · 확률표', () => {
     )
   })
 
-  test('같은 유형 · 등급 안에서는 균등하게 (일일 상자 N 4종)', () => {
+  test('같은 유형 · 등급 안에서는 균등하게 (일일 상자 N 15종)', () => {
     // 첫 난수: 등급(0 → N), 두 번째: 그 등급 안의 아이템
     const n = poolOf('accessory', 'N')
-    assert.deepEqual(n, ['round_glasses', 'square_glasses', 'leaf_pin', 'bow_tie'])
+    assert.equal(n.length, 15)
     assert.deepEqual(
-      [0, 0.25, 0.5, 0.99].map((r) => drawDailyBox(seq(0, r)).id),
+      n.map((_, i) => drawDailyBox(seq(0, (i + 0.5) / n.length)).id),
       n,
     )
     // 0.999 → SSR (78 + 18 + 3.6 = 99.6% 이후)
@@ -108,11 +108,11 @@ describe('출시 목록 · 확률표', () => {
     assert.equal(drawDailyBox(seq(0.995, 0)).rarity, 'SR')
   })
 
-  test('일일 상자에는 이벤트 액세서리(조끼)와 동물이 나오지 않음', () => {
+  test('일일 상자에는 이벤트 액세서리(이름표 목걸이)와 동물이 나오지 않음', () => {
     for (let i = 0; i < 2000; i++) {
       const p = drawDailyBox()
       assert.equal(p.kind, 'accessory')
-      assert.notEqual(p.id, 'sage_vest')
+      assert.notEqual(p.id, 'blue_tag_collar')
     }
   })
 
@@ -141,7 +141,7 @@ describe('10회 뽑기 보장', () => {
     const picks = drawCoinBoxes(10, rnd)
     assert.equal(picks.length, 10)
     assert.ok(picks.slice(0, 9).every((p) => p.kind === 'accessory'))
-    assert.deepEqual(picks[9], { kind: 'animal', rarity: 'SR', id: 'silver_rabbit' })
+    assert.deepEqual(picks[9], { kind: 'animal', rarity: 'SR', id: 'calico_cat' })
   })
 
   test('동물이 하나라도 있으면 바꾸지 않음', () => {
@@ -191,7 +191,7 @@ describe('보유 판정 · 중복 보상', () => {
     assert.deepEqual(DUP_COINS.daily, { N: 50, R: 65, SR: 90, SSR: 125 })
     assert.deepEqual(DUP_COINS.coinAccessory, { N: 25, R: 33, SR: 45, SSR: 63 })
     assert.deepEqual(DUP_COINS.coinAnimal, { N: 38, R: 50, SR: 70, SSR: 98 })
-    const [daily] = resolvePicks([p('accessory', 'mint_hat', 'SSR')], { accessories: ['mint_hat'], animals: [] }, 'daily')
+    const [daily] = resolvePicks([p('accessory', 'aurora_crown', 'SSR')], { accessories: ['aurora_crown'], animals: [] }, 'daily')
     assert.equal(daily.coins, 125)
   })
 

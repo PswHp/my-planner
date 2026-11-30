@@ -1,6 +1,7 @@
 /** 상점 · 상자 · 뽑기 · SSR 선택 · 보호소 기부 (출시용 보상 기능) */
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
+import { ACCESSORIES } from '../functions/_lib/rewards.ts'
 import { client, dbQuery, expectStatus, GOAL_TEST_WEEK, userIdOf, type TestUser } from './helpers.ts'
 
 const sql = (s: string) => dbQuery(s)
@@ -51,20 +52,7 @@ describe('일일 접속 상자', () => {
 
   test('이미 가진 액세서리가 나오면 일일 상자 중복 보상 (기부 가능 코인)', async () => {
     // 모든 액세서리를 미리 가지게 하고 상자 1개
-    const ids = [
-      'round_glasses',
-      'square_glasses',
-      'leaf_pin',
-      'bow_tie',
-      'star_pin',
-      'heart_pin',
-      'flower_clip',
-      'bandana',
-      'sunglasses',
-      'scarf',
-      'mint_hat',
-      'berry_beret',
-    ]
+    const ids = ACCESSORIES.filter((a) => a.pool).map((a) => a.id)
     sql(
       `INSERT OR IGNORE INTO user_accessories (user_id, accessory_id) VALUES ${ids.map((id) => `('${userIdOf('shop')}', '${id}')`).join(', ')}`,
     )
@@ -246,7 +234,7 @@ describe('보호소 주간 랭킹 · 공동 목표 · 배지', () => {
 
   test('공동 목표 10,000코인: 넘는 순간 그 주 기부자 전원에게 세이지 조끼, 이후 기부자도 받음', async () => {
     const hasVest = (u: TestUser) =>
-      dbQuery(`SELECT 1 FROM user_accessories WHERE user_id = '${userIdOf(u)}' AND accessory_id = 'sage_vest'`).length === 1
+      dbQuery(`SELECT 1 FROM user_accessories WHERE user_id = '${userIdOf(u)}' AND accessory_id = 'blue_tag_collar'`).length === 1
     // 이 파일 앞에서 기부한 금액 포함
     const already = dbQuery<{ t: number }>(`SELECT COALESCE(SUM(amount), 0) AS t FROM donations WHERE week = '${GOAL_TEST_WEEK}'`)[0].t
     give('donorA', 6000)

@@ -16,6 +16,7 @@ export const ANIMALS: { id: string; rarity: Rarity; starter?: boolean }[] = [
   { id: 'penguin', rarity: 'N' },
   { id: 'cream_cat', rarity: 'R' },
   { id: 'caramel_dog', rarity: 'R' },
+  { id: 'calico_cat', rarity: 'SR' },
   { id: 'silver_rabbit', rarity: 'SR' },
   { id: 'honey_bear', rarity: 'SR' },
   { id: 'moon_cat', rarity: 'SSR' },

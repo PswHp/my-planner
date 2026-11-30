@@ -37,10 +37,10 @@ describe('액세서리 목록', () => {
     }
   })
 
-  test('착용 목록은 부위 순서(몸 → 목 → 얼굴 → 머리)로, 모르는 id는 뺌', () => {
+  test('착용 목록은 부위 순서(목 → 얼굴 → 머리)로, 모르는 id는 뺌', () => {
     assert.deepEqual(
-      sortOutfit(['flower_clip', 'round_glasses', 'unknown', 'heart_pin', 'sage_vest']).map((a) => a.id),
-      ['sage_vest', 'heart_pin', 'round_glasses', 'flower_clip'],
+      sortOutfit(['flower_clip', 'round_glasses', 'unknown', 'heart_pin']).map((a) => a.id),
+      ['heart_pin', 'round_glasses', 'flower_clip'],
     )
     assert.deepEqual(sortOutfit(undefined), [])
   })

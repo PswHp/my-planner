@@ -9,7 +9,7 @@ import { previousWeek, rankTotals } from './week.ts'
 export const DONATION_UNIT = 100
 
 /** 첫 주 공동 목표 — 출시 주가 바뀌면 week(그 주 월요일)만 고치면 됩니다 */
-export const GOAL = { week: '2026-11-30', target: 10_000, reward: 'sage_vest' }
+export const GOAL = { week: '2026-11-30', target: 10_000, reward: 'blue_tag_collar' }
 
 /** 이번 설정의 공동 목표 주 (테스트 서버는 SHELTER_GOAL_WEEK 로 이번 주를 넣음) */
 export const goalWeek = (env: { SHELTER_GOAL_WEEK?: string }) => env.SHELTER_GOAL_WEEK || GOAL.week
