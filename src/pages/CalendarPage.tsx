@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DayBlocks, DayTasks } from '../components/CalendarDayPanels'
 import { EventModal } from '../components/EventModal'
 import { useDataChanged, useQuickAddDate } from '../lib/quickAdd'
-import { ChevronLeft, ChevronRight, RepeatIcon } from '../components/Icons'
+import { ChevronDown, ChevronLeft, ChevronRight, RepeatIcon } from '../components/Icons'
+import { MonthPickerDialog } from '../components/DateTimePicker'
 import { api, COLOR_HEX, type CalendarEvent, type Task, type TimeBlock } from '../lib/api'
 import { fmt, parseDate, toDateStr, todayStr } from '../lib/date'
 import { tasksDueOn, undatedOpenTasks } from '../lib/tasks'
@@ -16,6 +17,7 @@ export default function CalendarPage() {
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
   const [editing, setEditing] = useState<Partial<CalendarEvent> | null>(null)
+  const [pickingMonth, setPickingMonth] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [blocks, setBlocks] = useState<TimeBlock[]>([])
 
@@ -93,8 +95,20 @@ export default function CalendarPage() {
           >
             <ChevronLeft />
           </button>
-          <h1 className="min-w-[7.5em] text-center text-[22px] font-bold tracking-tight tabular-nums md:text-2xl">
-            {fmt(month, 'yyyy년 M월')}
+          <h1>
+            {/* 누르면 연도 · 월을 골라 바로 이동 */}
+            <button
+              type="button"
+              onClick={() => setPickingMonth(true)}
+              aria-haspopup="dialog"
+              aria-label={`${fmt(month, 'yyyy년 M월')}, 연도와 월 선택`}
+              className="flex min-h-9 min-w-[7.5em] cursor-pointer items-center justify-center gap-1 rounded-control px-2 text-[22px] font-bold tracking-tight tabular-nums transition hover:bg-surface-hover md:text-2xl"
+            >
+              {fmt(month, 'yyyy년 M월')}
+              <span className="text-ink-muted [&>svg]:h-4 [&>svg]:w-4">
+                <ChevronDown />
+              </span>
+            </button>
           </h1>
           <button
             className="btn-ghost btn-icon min-h-9"
@@ -105,16 +119,17 @@ export default function CalendarPage() {
             <ChevronRight />
           </button>
         </div>
-        <button
-          className="btn-secondary min-h-9 px-3 text-sm"
-          onClick={() => {
-            setMonth(startOfMonth(new Date()))
-            setSelected(todayStr())
-          }}
-        >
-          {isSameMonth(month, new Date()) ? '오늘' : '이번 달로'}
-        </button>
       </div>
+      {pickingMonth && (
+        <MonthPickerDialog
+          value={month}
+          onClose={() => setPickingMonth(false)}
+          onPick={(m) => {
+            setMonth(m)
+            setPickingMonth(false)
+          }}
+        />
+      )}
 
       {error && <p className="alert-error mb-4">{error}</p>}
 

@@ -271,6 +271,56 @@ function DatePickerDialog({
 }
 
 /* --------------------------------------------------------------------------
+   연도 · 월 선택 — 위에서 연도를 넘기고, 12개 달 중 하나를 누르면 바로 이동
+-------------------------------------------------------------------------- */
+export function MonthPickerDialog({ value, onPick, onClose }: { value: Date; onPick: (month: Date) => void; onClose: () => void }) {
+  const [year, setYear] = useState(value.getFullYear())
+  const now = new Date()
+
+  return (
+    <PickerSheet title="연도 · 월 선택" onClose={onClose}>
+      <div className="mb-3 flex items-center justify-between">
+        <button type="button" className="btn-ghost btn-icon min-h-9 rounded-full" onClick={() => setYear(year - 1)} aria-label="이전 연도">
+          <ChevronLeft />
+        </button>
+        <span className="text-[15px] font-bold tabular-nums" aria-live="polite">
+          {year}년
+        </span>
+        <button type="button" className="btn-ghost btn-icon min-h-9 rounded-full" onClick={() => setYear(year + 1)} aria-label="다음 연도">
+          <ChevronRight />
+        </button>
+      </div>
+
+      <div className="grid grid-cols-4 gap-2">
+        {Array.from({ length: 12 }, (_, m) => {
+          const isSel = year === value.getFullYear() && m === value.getMonth()
+          const isNow = year === now.getFullYear() && m === now.getMonth()
+          return (
+            <button
+              key={m}
+              type="button"
+              data-autofocus={isSel ? '' : undefined}
+              onClick={() => onPick(new Date(year, m, 1))}
+              aria-label={`${year}년 ${m + 1}월`}
+              aria-pressed={isSel}
+              className={`h-11 cursor-pointer rounded-control text-sm transition ${
+                isSel
+                  ? 'bg-brand font-bold text-on-brand shadow-raised'
+                  : isNow
+                    ? 'font-bold text-brand-ink ring-2 ring-brand-accent ring-inset hover:bg-brand-soft'
+                    : 'font-medium text-ink hover:bg-surface-hover'
+              }`}
+            >
+              {m + 1}월
+            </button>
+          )
+        })}
+      </div>
+    </PickerSheet>
+  )
+}
+
+/* --------------------------------------------------------------------------
    시간 선택 — 오전/오후 → 시 → 분을 눌러서 고르기
 -------------------------------------------------------------------------- */
 export function TimeField({

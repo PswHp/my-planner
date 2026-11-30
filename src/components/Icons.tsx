@@ -43,6 +43,11 @@ export const ChevronRight = () => (
     <path d="m9 6 6 6-6 6" />
   </svg>
 )
+export const ChevronDown = () => (
+  <svg {...base}>
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+)
 /** 사람 실루엣 — 프로필 기본 아이콘 */
 export const SettingsIcon = () => (
   <svg {...base}>
