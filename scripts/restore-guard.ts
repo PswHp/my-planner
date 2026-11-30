@@ -44,6 +44,7 @@ export function redeleteSql(userId: string): string {
   const id = `'${userId.replace(/'/g, "''")}'`
   return [
     `DELETE FROM daily_rewards WHERE user_id = ${id}`,
+    `DELETE FROM user_equips WHERE user_id = ${id}`,
     `DELETE FROM user_accessories WHERE user_id = ${id}`,
     `DELETE FROM time_blocks WHERE user_id = ${id}`,
     `DELETE FROM tasks WHERE user_id = ${id}`,

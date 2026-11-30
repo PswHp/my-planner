@@ -26,6 +26,7 @@ export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body: unknown) => request<T>('POST', path, body),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
+  put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   del: (path: string, body?: unknown) => request<{ ok: true }>('DELETE', path, body),
 }
 
@@ -42,6 +43,8 @@ export interface Me extends User {
   coins: number
   /** 대표 동물 id (src/lib/animals.ts) */
   animal: string
+  /** 동물별 착용 액세서리 id { 동물 id: [액세서리 id] } */
+  outfits: Record<string, string[]>
   dailyReward: { date: string; claimed: boolean }
 }
 
@@ -55,7 +58,15 @@ export type Rarity = 'N' | 'R' | 'SR' | 'SSR'
 
 /** GET /api/accessories — 모은 액세서리 + 등급별 개수 */
 export interface AccessoryCollection {
-  owned: { id: string; name: string; rarity: Rarity; description: string; acquired_at: string }[]
+  owned: {
+    id: string
+    name: string
+    rarity: Rarity
+    description: string
+    slot: 'neck' | 'chest' | 'face' | 'head'
+    species: string[] | null
+    acquired_at: string
+  }[]
   total: number
   byRarity: Record<Rarity, { owned: number; total: number }>
 }

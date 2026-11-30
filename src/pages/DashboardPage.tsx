@@ -36,11 +36,12 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 export default function DashboardPage({
   user,
   guideReady,
-  onAnimalChange,
+  onUserPatch,
 }: {
   user: Me
   guideReady: boolean
-  onAnimalChange: (animal: string) => void
+  /** 대표 동물 · 착용 상태가 바뀌면 */
+  onUserPatch: (patch: Partial<Me>) => void
 }) {
   const today = todayStr()
   const [selected, setSelected] = useState(today)
@@ -158,7 +159,7 @@ export default function DashboardPage({
       {error && <p className="alert-error mb-4">{error}</p>}
 
       <div className="grid gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-12">
-        <PetCard animal={user.animal} onAnimalChange={onAnimalChange} className="md:col-span-2 xl:col-span-7" />
+        <PetCard user={user} onUserPatch={onUserPatch} className="md:col-span-2 xl:col-span-7" />
 
         <TodayTasks className="xl:col-span-5" date={selected} today={today} tasks={dayTasks} undated={undatedTasks} />
 
@@ -192,7 +193,7 @@ export default function DashboardPage({
         />
       )}
 
-      {guideOpen && <Guide animal={user.animal} onClose={closeGuide} />}
+      {guideOpen && <Guide animal={user.animal} outfit={user.outfits[user.animal]} onClose={closeGuide} />}
     </div>
   )
 }
@@ -253,15 +254,8 @@ function Greeting({ user, selected, today, onSelect }: { user: User; selected: s
 /* ---------------------------------------------------------------------------
    나의 동물 (디자인 미리보기 — 게임 로직 없음)
 --------------------------------------------------------------------------- */
-function PetCard({
-  animal,
-  onAnimalChange,
-  className = '',
-}: {
-  animal: string
-  onAnimalChange: (animal: string) => void
-  className?: string
-}) {
+function PetCard({ user, onUserPatch, className = '' }: { user: Me; onUserPatch: (patch: Partial<Me>) => void; className?: string }) {
+  const animal = user.animal
   const [decorating, setDecorating] = useState(false)
   const pet = PREVIEW_PET
   const pct = Math.round((pet.exp / pet.expMax) * 100)
@@ -298,7 +292,7 @@ function PetCard({
             className="block cursor-pointer rounded-[12px] transition hover:-translate-y-0.5"
             aria-label={`${findAnimal(animal).name}, 꾸미기`}
           >
-            <AnimalArt animal={animal} height={115} className="h-[92px] w-auto animate-bob sm:h-[115px]" />
+            <AnimalArt animal={animal} outfit={user.outfits[animal]} className="animate-bob [--h:92px] sm:[--h:115px]" />
           </button>
         </div>
       </div>
@@ -357,7 +351,15 @@ function PetCard({
           꾸미기에서 동물을 바꿀 수 있어요. 이름 · 레벨 · 경험치는 아직 예시예요.
         </p>
       </div>
-      {decorating && <DecorateModal animal={animal} onAnimalChange={onAnimalChange} onClose={() => setDecorating(false)} />}
+      {decorating && (
+        <DecorateModal
+          animal={animal}
+          outfits={user.outfits}
+          onAnimalChange={(a) => onUserPatch({ animal: a })}
+          onOutfitsChange={(outfits) => onUserPatch({ outfits })}
+          onClose={() => setDecorating(false)}
+        />
+      )}
     </section>
   )
 }

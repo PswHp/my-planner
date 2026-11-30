@@ -24,7 +24,7 @@ const sameBox = (a: Box | null, b: Box | null) =>
  * 안내하는 요소만 밝게 두고 나머지 화면은 어둡고 흐리게 가립니다. 안내 중에는 뒤 화면을 누르거나 포커스할 수 없습니다.
  * 키보드: → 다음, ← 이전, Esc 닫기
  */
-export function Guide({ animal, onClose }: { animal: string; onClose: () => void }) {
+export function Guide({ animal, outfit, onClose }: { animal: string; outfit?: string[]; onClose: () => void }) {
   // 지금 화면에 보이는 단계만 (열 때 한 번 정함)
   const [steps] = useState(() => visibleSteps(GUIDE_STEPS, (t) => !!findTarget(t)))
   const [index, setIndex] = useState(0)
@@ -116,7 +116,7 @@ export function Guide({ animal, onClose }: { animal: string; onClose: () => void
         className={`fixed animate-pop-in rounded-sheet bg-surface p-5 shadow-pop ${step.hero ? 'text-center' : ''} ${cardH ? '' : 'invisible'}`}
         style={cardPos}
       >
-        {step.hero && <HeroScene animal={animal} />}
+        {step.hero && <HeroScene animal={animal} outfit={outfit} />}
         <p className="text-xs font-semibold text-brand-ink">
           {index + 1} / {steps.length}
         </p>
@@ -165,7 +165,7 @@ export function Guide({ animal, onClose }: { animal: string; onClose: () => void
 }
 
 /** 첫 인사 장면 — 대시보드 '나의 동물' 카드와 같은 하늘 · 풀밭 위에 동물 친구를 크게 */
-function HeroScene({ animal }: { animal: string }) {
+function HeroScene({ animal, outfit }: { animal: string; outfit?: string[] }) {
   return (
     <div className="relative mb-4 h-44 overflow-hidden rounded-[14px] bg-gradient-to-b from-sky to-sky-end" aria-hidden="true">
       <PixelArt sprite={CLOUD} scale={3} className="absolute top-4 left-[12%] opacity-90 dark:!opacity-25" />
@@ -178,7 +178,7 @@ function HeroScene({ animal }: { animal: string }) {
           <PixelArt sprite={HEART} scale={2.5} />
           <span className="absolute -bottom-[7px] left-3 h-2.5 w-2.5 rotate-45 border-r-2 border-b-2 border-[#4a3b36] bg-white" />
         </div>
-        <AnimalArt animal={animal} height={132} className="animate-bob" />
+        <AnimalArt animal={animal} outfit={outfit} height={132} className="animate-bob" />
       </div>
     </div>
   )

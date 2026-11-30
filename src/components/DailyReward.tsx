@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { api, type DailyRewardResult } from '../lib/api'
 import { findAnimal } from '../lib/animals'
-import { AnimalArt, PixelArt } from './Pixel'
-import { ACCESSORY_SPRITES, COIN, GIFTS, UNKNOWN_ACCESSORY } from './rewardSprites'
+import { AccessoryIcon, AnimalArt, PixelArt } from './Pixel'
+import { findAccessoryInfo } from '../lib/accessories'
+import { COIN, GIFTS } from './rewardSprites'
 
 /**
  * 일일 첫 접속 보상
@@ -36,11 +37,14 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 
 export function DailyReward({
   animal,
+  outfit,
   onDone,
   onLater,
 }: {
   /** 대표 동물 id */
   animal: string
+  /** 대표 동물이 착용한 액세서리 */
+  outfit?: string[]
   onDone: (r: DailyRewardResult) => void
   onLater: () => void
 }) {
@@ -140,7 +144,7 @@ export function DailyReward({
             {/* 고양이 + 선물 */}
             <div className="relative z-10 mx-auto h-[130px] w-[180px]">
               <div className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${phase === 'dropping' ? 'animate-cat-toss' : 'animate-bob'}`}>
-                <AnimalArt animal={animal} height={112} label={`선물을 든 ${findAnimal(animal).name}`} />
+                <AnimalArt animal={animal} outfit={outfit} height={112} label={`선물을 든 ${findAnimal(animal).name}`} />
                 <div
                   className={`absolute -bottom-1 left-1/2 -translate-x-[58%] transition duration-300 ${
                     phase === 'dropping' ? '-translate-y-10 scale-75 opacity-0' : ''
@@ -248,7 +252,6 @@ function ResultCard({
 }) {
   const { accessory, duplicate, coins, baseCoins, totalCoins } = result
   const color = RARITY_COLOR[accessory.rarity] ?? RARITY_COLOR.N
-  const sprite = ACCESSORY_SPRITES[accessory.id] ?? UNKNOWN_ACCESSORY
   const high = accessory.rarity === 'SR' || accessory.rarity === 'SSR'
 
   return (
@@ -290,7 +293,11 @@ function ResultCard({
           aria-hidden="true"
         />
         <Confetti />
-        <PixelArt sprite={sprite} scale={6} className="relative animate-reward-pop" label={accessory.name} />
+        {findAccessoryInfo(accessory.id) ? (
+          <AccessoryIcon id={accessory.id} size={104} className="relative animate-reward-pop" label={accessory.name} />
+        ) : (
+          <PixelArt sprite={GIFTS[2]} scale={6} className="relative animate-reward-pop" label={accessory.name} />
+        )}
       </div>
 
       <span

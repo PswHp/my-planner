@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
+import { canWear, findAccessoryInfo, SLOT_LABEL, SLOTS, sortOutfit, type Slot } from '../lib/accessories'
 import { ANIMALS, findAnimal, type Animal } from '../lib/animals'
 import { api, type AccessoryCollection, type Rarity } from '../lib/api'
 import { Modal } from './Modal'
-import { AnimalArt, GRASS, PixelArt, PixelStrip } from './Pixel'
-import { ACCESSORY_SPRITES, UNKNOWN_ACCESSORY } from './rewardSprites'
+import { AccessoryIcon, AnimalArt, GRASS, PixelStrip } from './Pixel'
 
 /* ==========================================================================
    꾸미기 — 동물 / 액세서리 / 배경
    대시보드의 '꾸미기' 창과 '나의 동물' 페이지가 같은 화면을 씁니다.
-   지금 실제로 되는 것: 대표 동물 고르기(N등급 7마리), 모은 액세서리 보기.
-   액세서리 착용 · 배경 바꾸기 · R등급 이상 동물은 준비 중.
+   지금 되는 것: 대표 동물 고르기(N등급 7마리), 모은 액세서리 착용(부위별 하나씩, 동물마다 따로 저장).
+   배경 바꾸기 · R등급 이상 동물은 준비 중.
 ========================================================================== */
 const RARITIES: Rarity[] = ['N', 'R', 'SR', 'SSR']
 const RARITY_LABEL = { N: '일반', R: '레어', SR: '슈퍼 레어', SSR: '스페셜' } as const
@@ -61,12 +61,14 @@ function useChooseAnimal(current: string, onChange: (animal: string) => void) {
 
 function AnimalCard({
   a,
+  outfit,
   selected,
   busy,
   disabled,
   onChoose,
 }: {
   a: Animal
+  outfit?: string[]
   selected: boolean
   busy: boolean
   disabled: boolean
@@ -93,14 +95,14 @@ function AnimalCard({
           selected ? 'bg-brand-soft' : 'bg-surface-muted group-hover:bg-brand-soft/60'
         }`}
       >
-        <AnimalArt animal={a.id} height={76} className={busy ? 'animate-bob opacity-70' : ''} />
+        <AnimalArt animal={a.id} outfit={outfit} height={80} className={busy ? 'animate-bob opacity-70' : ''} />
       </span>
       <span className="text-sm font-bold">{a.name}</span>
     </button>
   )
 }
 
-function AnimalsTab({ current, onChange }: { current: string; onChange: (animal: string) => void }) {
+function AnimalsTab({ current, outfits, onChange }: { current: string; outfits: Outfits; onChange: (animal: string) => void }) {
   const selectedId = findAnimal(current).id
   const { saving, error, choose } = useChooseAnimal(selectedId, onChange)
   return (
@@ -119,6 +121,7 @@ function AnimalsTab({ current, onChange }: { current: string; onChange: (animal:
                 {list.map((a) => (
                   <li key={a.id}>
                     <AnimalCard
+                      outfit={outfits[a.id]}
                       a={a}
                       selected={a.id === selectedId}
                       busy={saving === a.id}
@@ -139,11 +142,16 @@ function AnimalsTab({ current, onChange }: { current: string; onChange: (animal:
 }
 
 /* ---------------------------------------------------------------------------
-   액세서리 — 모은 것 보기 (착용은 준비 중)
+   액세서리 — 모은 것을 지금 동물에게 착용 (부위별 하나씩, 동물마다 따로 저장)
 --------------------------------------------------------------------------- */
-function AccessoriesTab() {
+type Owned = AccessoryCollection['owned'][number]
+
+function AccessoriesTab({ animal, outfit, onOutfitsChange }: { animal: string; outfit: string[]; onOutfitsChange: (o: Outfits) => void }) {
   const [data, setData] = useState<AccessoryCollection | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState<string | null>(null)
+  const animalName = findAnimal(animal).name
+
   useEffect(() => {
     api
       .get<AccessoryCollection>('/accessories')
@@ -151,21 +159,90 @@ function AccessoriesTab() {
       .catch((e) => setError(e.message))
   }, [])
 
-  if (error) return <p className="alert-error">{error}</p>
-  if (!data) return <p className="py-10 text-center text-sm text-ink-subtle">불러오는 중…</p>
+  const wornBySlot = new Map(sortOutfit(outfit).map((a) => [a.slot, a.id]))
+
+  const save = async (slot: Slot, accessory: string | null, key: string) => {
+    if (saving) return
+    setSaving(key)
+    setError(null)
+    try {
+      const r = await api.put<{ outfits: Outfits }>('/equips', { animal, slot, accessory })
+      onOutfitsChange(r.outfits)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setSaving(null)
+    }
+  }
+  const toggle = (a: Owned) => save(a.slot, wornBySlot.get(a.slot) === a.id ? null : a.id, a.id)
+
+  if (!data)
+    return error ? <p className="alert-error">{error}</p> : <p className="py-10 text-center text-sm text-ink-subtle">불러오는 중…</p>
 
   return (
     <div className="space-y-4">
-      <p className="rounded-control bg-surface-muted px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
-        액세서리는 <b className="text-ink">매일 접속 보상</b>으로 모아요. 동물에게 씌워 보는 <b className="text-ink">착용 기능은 준비 중</b>
-        이에요.
-      </p>
-      <p className="text-sm font-bold">
-        모은 액세서리{' '}
-        <span className="text-brand">
-          {data.owned.length} / {data.total}
-        </span>
-      </p>
+      {/* 미리보기 + 부위별 착용 상태 */}
+      <div className="flex items-center gap-3 rounded-card bg-gradient-to-b from-sky to-sky-end p-3">
+        <AnimalArt animal={animal} outfit={outfit} height={120} label={animalName} />
+        <ul className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 sm:grid-cols-2" aria-label={`${animalName}의 착용 상태`}>
+          {[...SLOTS].reverse().map((slot) => {
+            const id = wornBySlot.get(slot)
+            const info = id ? findAccessoryInfo(id) : undefined
+            return (
+              <li key={slot} className="flex min-h-9 items-center gap-1.5 rounded-control bg-surface/90 px-2 py-1 text-xs">
+                <span className="w-7 shrink-0 font-semibold text-ink-subtle">{SLOT_LABEL[slot]}</span>
+                {info ? (
+                  <>
+                    <AccessoryIcon id={info.id} size={20} />
+                    <span className="min-w-0 flex-1 truncate font-semibold">{info.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => save(slot, null, `off-${slot}`)}
+                      disabled={!!saving}
+                      aria-label={`${info.name} 벗기`}
+                      className="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-full text-ink-subtle transition hover:bg-surface-hover hover:text-ink"
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M6 6l12 12M18 6 6 18" />
+                      </svg>
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-ink-subtle">—</span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+
+      {error && <p className="alert-error">{error}</p>}
+
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-sm font-bold">
+          모은 액세서리{' '}
+          <span className="text-brand">
+            {data.owned.length} / {data.total}
+          </span>
+        </p>
+        <p className="text-xs text-ink-subtle">눌러서 입히기 · 다시 누르면 벗기기</p>
+      </div>
+
+      {data.owned.length === 0 && (
+        <p className="rounded-control bg-surface-muted px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
+          아직 모은 액세서리가 없어요. <b className="text-ink">매일 접속 보상</b>으로 하나씩 모을 수 있어요.
+        </p>
+      )}
+
       {RARITIES.map((rarity) => {
         const owned = data.owned.filter((a) => a.rarity === rarity)
         const { total } = data.byRarity[rarity]
@@ -179,26 +256,43 @@ function AccessoriesTab() {
               </span>
             </div>
             <ul className="grid grid-cols-4 gap-2 sm:grid-cols-5">
-              {owned.map((a) => (
-                <li
-                  key={a.id}
-                  title={a.description}
-                  className="flex flex-col items-center gap-1.5 rounded-card border border-line bg-surface px-1 py-2.5 text-center"
-                >
-                  <span className="grid h-12 place-items-center">
-                    <PixelArt sprite={ACCESSORY_SPRITES[a.id] ?? UNKNOWN_ACCESSORY} scale={3} label={a.name} />
-                  </span>
-                  <span className="text-[11px] leading-tight font-semibold">{a.name}</span>
-                </li>
-              ))}
+              {owned.map((a) => {
+                const info = findAccessoryInfo(a.id)
+                const wearable = !!info && canWear(info, animal)
+                const worn = wornBySlot.get(a.slot) === a.id
+                return (
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      onClick={() => toggle(a)}
+                      disabled={!wearable || !!saving}
+                      aria-pressed={worn}
+                      title={wearable ? a.description : `${animalName}는 착용할 수 없어요`}
+                      className={`relative flex w-full cursor-pointer flex-col items-center gap-1 rounded-card border bg-surface px-1 pt-2.5 pb-2 text-center transition disabled:cursor-not-allowed ${
+                        worn ? 'border-brand ring-2 ring-brand' : 'border-line hover:-translate-y-0.5 hover:shadow-card'
+                      } ${wearable ? '' : 'opacity-40'} ${saving === a.id ? 'animate-pulse' : ''}`}
+                    >
+                      {worn && (
+                        <span className="absolute top-1 right-1 rounded-full bg-brand px-1.5 py-px text-[9px] font-bold text-on-brand">
+                          착용
+                        </span>
+                      )}
+                      <AccessoryIcon id={a.id} size={44} label={a.name} />
+                      <span className="text-[11px] leading-tight font-semibold">{a.name}</span>
+                      <span className="text-[10px] text-ink-subtle">{SLOT_LABEL[a.slot]}</span>
+                    </button>
+                  </li>
+                )
+              })}
               {Array.from({ length: total - owned.length }, (_, i) => (
                 <li
                   key={`unknown-${i}`}
-                  className="flex flex-col items-center justify-center gap-1.5 rounded-card border border-dashed border-line-strong px-1 py-2.5 text-center text-ink-subtle"
+                  className="flex flex-col items-center justify-center gap-1 rounded-card border border-dashed border-line-strong px-1 pt-2.5 pb-2 text-center text-ink-subtle"
                   aria-label="아직 못 모은 액세서리"
                 >
-                  <span className="grid h-12 place-items-center text-2xl font-extrabold">?</span>
+                  <span className="grid h-11 place-items-center text-2xl font-extrabold">?</span>
                   <span className="text-[11px]">???</span>
+                  <span className="text-[10px]">&nbsp;</span>
                 </li>
               ))}
             </ul>
@@ -219,7 +313,7 @@ const BACKGROUNDS: { id: string; name: string; sky: string; ready: boolean }[] =
   { id: 'blossom', name: '벚꽃', sky: 'linear-gradient(to bottom, #fbd3e0, #fdeef3)', ready: false },
 ]
 
-function BackgroundsTab({ animal }: { animal: string }) {
+function BackgroundsTab({ animal, outfit }: { animal: string; outfit: string[] }) {
   return (
     <div className="space-y-4">
       <p className="rounded-control bg-surface-muted px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
@@ -235,7 +329,7 @@ function BackgroundsTab({ animal }: { animal: string }) {
               <div className="relative h-24" style={{ background: bg.sky }}>
                 <PixelStrip sprite={GRASS} scale={2} className="absolute inset-x-0 bottom-0" />
                 <div className={`absolute bottom-[6px] left-1/2 -translate-x-1/2 ${bg.ready ? '' : 'opacity-40 grayscale'}`}>
-                  <AnimalArt animal={animal} height={56} />
+                  <AnimalArt animal={animal} outfit={outfit} height={60} />
                 </div>
                 {!bg.ready && (
                   <span className="absolute top-2 right-2 rounded-full bg-surface/90 px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
@@ -265,8 +359,19 @@ const TABS: [Tab, string][] = [
   ['backgrounds', '배경'],
 ]
 
-export function DecoratePanel({ animal, onAnimalChange }: { animal: string; onAnimalChange: (animal: string) => void }) {
+export type Outfits = Record<string, string[]>
+
+interface DecorateProps {
+  animal: string
+  outfits: Outfits
+  onAnimalChange: (animal: string) => void
+  onOutfitsChange: (outfits: Outfits) => void
+}
+
+export function DecoratePanel({ animal, outfits, onAnimalChange, onOutfitsChange }: DecorateProps) {
   const [tab, setTab] = useState<Tab>('animals')
+  const id = findAnimal(animal).id
+  const outfit = outfits[id] ?? []
   return (
     <div>
       <div className="segmented mb-4" role="tablist" aria-label="꾸미기">
@@ -277,27 +382,19 @@ export function DecoratePanel({ animal, onAnimalChange }: { animal: string; onAn
         ))}
       </div>
       <div role="tabpanel">
-        {tab === 'animals' && <AnimalsTab current={animal} onChange={onAnimalChange} />}
-        {tab === 'accessories' && <AccessoriesTab />}
-        {tab === 'backgrounds' && <BackgroundsTab animal={animal} />}
+        {tab === 'animals' && <AnimalsTab current={id} outfits={outfits} onChange={onAnimalChange} />}
+        {tab === 'accessories' && <AccessoriesTab animal={id} outfit={outfit} onOutfitsChange={onOutfitsChange} />}
+        {tab === 'backgrounds' && <BackgroundsTab animal={id} outfit={outfit} />}
       </div>
     </div>
   )
 }
 
 /** 대시보드의 '꾸미기' 창 */
-export function DecorateModal({
-  animal,
-  onAnimalChange,
-  onClose,
-}: {
-  animal: string
-  onAnimalChange: (animal: string) => void
-  onClose: () => void
-}) {
+export function DecorateModal({ onClose, ...props }: DecorateProps & { onClose: () => void }) {
   return (
     <Modal title="꾸미기" onClose={onClose}>
-      <DecoratePanel animal={animal} onAnimalChange={onAnimalChange} />
+      <DecoratePanel {...props} />
     </Modal>
   )
 }

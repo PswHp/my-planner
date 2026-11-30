@@ -5,7 +5,18 @@ import { BASE, client, dbQuery, emailOf, EXPIRED_TOKEN, expectStatus, request, t
 
 const me = client('misc')
 const intruder = client('intruder')
-const ACCESSORY_IDS = ['ribbon_red', 'glasses_round', 'sprout_pin', 'scarf_pink', 'cap_orange', 'ear_ribbon', 'crown_gold']
+const ACCESSORY_IDS = [
+  'flower_clip',
+  'round_glasses',
+  'square_glasses',
+  'sunglasses',
+  'bandana',
+  'bow_tie',
+  'scarf',
+  'heart_pin',
+  'leaf_pin',
+  'star_pin',
+]
 
 describe('미들웨어: 로그인 · 요청 출처 · 보안 헤더', () => {
   test('로그인 안 했거나 세션이 없거나 만료됐으면 401', async () => {

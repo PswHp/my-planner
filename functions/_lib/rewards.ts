@@ -15,23 +15,40 @@ export const REWARD_CONFIG = {
   timeZone: 'Asia/Seoul',
 }
 
+/** 착용 부위 — 부위마다 하나씩 착용 (그리는 순서: 목 → 가슴 → 얼굴 → 머리) */
+export type Slot = 'neck' | 'chest' | 'face' | 'head'
+export const SLOTS: Slot[] = ['neck', 'chest', 'face', 'head']
+
 export interface Accessory {
   id: string
   name: string
   rarity: Rarity
   description: string
+  slot: Slot
+  /** 특정 동물 전용이면 그 동물 id 목록, 범용이면 null */
+  species: string[] | null
 }
 
-/** 액세서리 목록 — id는 화면의 그림(스프라이트)과 연결되므로 바꾸지 마세요. 추가는 자유롭게. */
+/**
+ * 액세서리 목록 — id는 그림 파일(public/accessories/<id>.png)과 연결되므로 바꾸지 마세요.
+ * 화면 쪽 목록(src/lib/accessories.ts)과 단위 테스트로 맞춰 봅니다.
+ * 원본 그림: C:/my-project-assets/dailumi/accessories/<등급>/{common,species-specific}
+ */
 export const ACCESSORIES: Accessory[] = [
-  { id: 'ribbon_red', name: '빨간 리본', rarity: 'N', description: '어디에 달아도 잘 어울리는 작은 리본이에요.' },
-  { id: 'glasses_round', name: '동그란 안경', rarity: 'N', description: '똑똑해 보이는 동그란 안경이에요.' },
-  { id: 'sprout_pin', name: '새싹 핀', rarity: 'N', description: '머리 위에 새싹이 쏙! 오늘도 자라는 중이에요.' },
-  { id: 'scarf_pink', name: '분홍 목도리', rarity: 'R', description: '포근하게 감싸주는 분홍 목도리예요.' },
-  { id: 'cap_orange', name: '주황 모자', rarity: 'R', description: '햇살 좋은 날 쓰기 좋은 모자예요.' },
-  { id: 'ear_ribbon', name: '리본 고양이 귀', rarity: 'SR', description: '귀여운 리본이 달린 고양이 귀예요.' },
-  { id: 'crown_gold', name: '반짝 왕관', rarity: 'SSR', description: '아주 드물게 나타나는 반짝이는 왕관이에요.' },
+  { id: 'flower_clip', name: '꽃 핀', rarity: 'N', slot: 'head', species: null, description: '머리 위에 작은 꽃이 활짝 폈어요.' },
+  { id: 'round_glasses', name: '동그란 안경', rarity: 'N', slot: 'face', species: null, description: '똑똑해 보이는 동그란 안경이에요.' },
+  { id: 'square_glasses', name: '네모 안경', rarity: 'N', slot: 'face', species: null, description: '단정한 느낌의 네모 안경이에요.' },
+  { id: 'sunglasses', name: '선글라스', rarity: 'N', slot: 'face', species: null, description: '햇살 좋은 날엔 선글라스!' },
+  { id: 'bandana', name: '반다나', rarity: 'N', slot: 'neck', species: null, description: '목에 두른 산뜻한 반다나예요.' },
+  { id: 'bow_tie', name: '나비넥타이', rarity: 'N', slot: 'neck', species: null, description: '특별한 날을 위한 나비넥타이예요.' },
+  { id: 'scarf', name: '목도리', rarity: 'N', slot: 'neck', species: null, description: '포근하게 감싸주는 목도리예요.' },
+  { id: 'heart_pin', name: '하트 핀', rarity: 'N', slot: 'chest', species: null, description: '마음을 담은 작은 하트 배지예요.' },
+  { id: 'leaf_pin', name: '나뭇잎 핀', rarity: 'N', slot: 'chest', species: null, description: '오늘도 자라는 중! 나뭇잎 배지예요.' },
+  { id: 'star_pin', name: '별 핀', rarity: 'N', slot: 'chest', species: null, description: '반짝반짝 빛나는 별 배지예요.' },
 ]
+
+/** 이 동물이 착용할 수 있는지 (범용이거나 전용 목록에 있으면) */
+export const canWear = (a: Accessory, animal: string) => a.species === null || a.species.includes(animal)
 
 /** 지금 시각의 기준 시간대 날짜 'YYYY-MM-DD' */
 export function rewardDate(now = new Date()): string {

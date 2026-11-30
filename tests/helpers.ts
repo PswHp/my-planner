@@ -63,6 +63,7 @@ export interface Client {
   get<T = any>(path: string): Promise<Res<T>>
   post<T = any>(path: string, body?: unknown): Promise<Res<T>>
   patch<T = any>(path: string, body?: unknown): Promise<Res<T>>
+  put<T = any>(path: string, body?: unknown): Promise<Res<T>>
   del<T = any>(path: string, body?: unknown): Promise<Res<T>>
 }
 
@@ -84,7 +85,7 @@ export async function request<T = any>(method: string, path: string, opts: { bod
 export function client(user: TestUser): Client {
   const call = (method: string) => (path: string, body?: unknown) =>
     request(method, path, { body, headers: { cookie: `sid=${tokenOf(user)}`, ...(method === 'GET' ? {} : { origin: BASE }) } })
-  return { get: call('GET'), post: call('POST'), patch: call('PATCH'), del: call('DELETE') }
+  return { get: call('GET'), post: call('POST'), patch: call('PATCH'), put: call('PUT'), del: call('DELETE') }
 }
 
 /** 상태 코드 확인 (실패하면 응답 본문을 함께 보여줌) */

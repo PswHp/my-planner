@@ -8,7 +8,7 @@ import type { Me } from '../lib/api'
  * 나의 동물 — 지금 함께하는 동물 + 꾸미기(동물 / 액세서리 / 배경)
  * 대시보드의 '꾸미기' 창과 같은 화면(DecoratePanel)을 씁니다.
  */
-export default function AnimalsPage({ user, onChange }: { user: Me; onChange: (animal: string) => void }) {
+export default function AnimalsPage({ user, onUserPatch }: { user: Me; onUserPatch: (patch: Partial<Me>) => void }) {
   const current = findAnimal(user.animal)
 
   return (
@@ -25,7 +25,14 @@ export default function AnimalsPage({ user, onChange }: { user: Me; onChange: (a
           <PixelArt sprite={FLOWER_PINK} scale={2} className="absolute right-[14%] bottom-[16px]" />
           <PixelStrip sprite={GRASS} scale={3} className="absolute inset-x-0 bottom-0" />
           <div className="absolute bottom-[10px] left-1/2 -translate-x-1/2">
-            <AnimalArt key={current.id} animal={current.id} height={128} className="animate-pop-in" label={current.name} />
+            <AnimalArt
+              key={current.id}
+              animal={current.id}
+              outfit={user.outfits[current.id]}
+              height={128}
+              className="animate-pop-in"
+              label={current.name}
+            />
           </div>
         </div>
         <div className="flex flex-1 flex-col justify-center gap-2 p-5 sm:p-6">
@@ -40,7 +47,12 @@ export default function AnimalsPage({ user, onChange }: { user: Me; onChange: (a
 
       {/* 꾸미기 */}
       <section className="card p-4 sm:p-5" aria-label="꾸미기">
-        <DecoratePanel animal={current.id} onAnimalChange={onChange} />
+        <DecoratePanel
+          animal={current.id}
+          outfits={user.outfits}
+          onAnimalChange={(animal) => onUserPatch({ animal })}
+          onOutfitsChange={(outfits) => onUserPatch({ outfits })}
+        />
       </section>
     </div>
   )

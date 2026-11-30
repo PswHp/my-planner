@@ -89,13 +89,13 @@ export default function App() {
         <Route element={<Layout user={user} onLogout={signedOut} />}>
           <Route
             path="/dashboard"
-            element={<DashboardPage user={user} guideReady={!showReward} onAnimalChange={(animal) => setUser({ ...user, animal })} />}
+            element={<DashboardPage user={user} guideReady={!showReward} onUserPatch={(patch) => setUser({ ...user, ...patch })} />}
           />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/tasks" element={<TasksPage />} />
           <Route path="/blocks" element={<TimeBlocksPage />} />
           <Route path="/stats" element={<StatsPage />} />
-          <Route path="/animals" element={<AnimalsPage user={user} onChange={(animal) => setUser({ ...user, animal })} />} />
+          <Route path="/animals" element={<AnimalsPage user={user} onUserPatch={(patch) => setUser({ ...user, ...patch })} />} />
           <Route path="/settings" element={<SettingsPage user={user} onSignedOut={signedOut} />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
@@ -103,6 +103,7 @@ export default function App() {
       {showReward && (
         <DailyReward
           animal={user.animal}
+          outfit={user.outfits[user.animal]}
           onDone={(r) => {
             setUser({ ...user, coins: r.totalCoins, dailyReward: { ...user.dailyReward, claimed: true } })
             notifyDataChanged() // 상단 바 알림의 '보상' 항목 지우기

@@ -4,26 +4,29 @@ import { HttpError, json, readJson, setCookie } from '../_lib/http'
 import { logDeletedUser, purgeDeletedUsers } from '../_lib/deletedUsers'
 import { rewardDate } from '../_lib/rewards'
 import { canSelectAnimal, DEFAULT_ANIMAL } from '../_lib/animals'
+import { outfitsQuery, toOutfits } from '../_lib/equips'
 
 /**
- * GET /api/me — 로그인 사용자 + 보유 코인 + 대표 동물 + 오늘 접속 보상 수령 여부
+ * GET /api/me — 로그인 사용자 + 보유 코인 + 대표 동물 + 동물별 착용 액세서리 + 오늘 접속 보상 수령 여부
  * (페이지를 열 때 한 번만 호출되므로 보상 확인용 API를 따로 부르지 않음)
  * 앱을 열 때마다 보관 기간이 지난 탈퇴 기록도 함께 정리합니다.
  */
 export const onRequestGet: Handler = async ({ env, data }) => {
   const date = rewardDate()
-  const [, result] = await env.DB.batch([
+  const [, result, equips] = await env.DB.batch([
     purgeDeletedUsers(env.DB),
     env.DB.prepare(
       `SELECT u.coins, u.animal, EXISTS(SELECT 1 FROM daily_rewards WHERE user_id = u.id AND reward_date = ?2) AS claimed
          FROM users u WHERE u.id = ?1`,
     ).bind(data.user.id, date),
+    outfitsQuery(env.DB, data.user.id),
   ])
   const row = (result.results as { coins: number; animal: string; claimed: number }[])[0]
   return json({
     ...data.user,
     coins: row?.coins ?? 0,
     animal: row?.animal ?? DEFAULT_ANIMAL,
+    outfits: toOutfits(equips.results as { animal: string; accessory_id: string }[]),
     dailyReward: { date, claimed: row?.claimed === 1 },
   })
 }
@@ -43,6 +46,7 @@ export const onRequestDelete: Handler = async ({ env, request, data }) => {
   const uid = data.user.id
   await env.DB.batch([
     env.DB.prepare('DELETE FROM daily_rewards WHERE user_id = ?').bind(uid),
+    env.DB.prepare('DELETE FROM user_equips WHERE user_id = ?').bind(uid),
     env.DB.prepare('DELETE FROM user_accessories WHERE user_id = ?').bind(uid),
     env.DB.prepare('DELETE FROM time_blocks WHERE user_id = ?').bind(uid),
     env.DB.prepare('DELETE FROM tasks WHERE user_id = ?').bind(uid),

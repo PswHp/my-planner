@@ -1,5 +1,6 @@
+import { useId, type CSSProperties } from 'react'
+import { sortOutfit } from '../lib/accessories'
 import { ANIMAL_IMAGE_HEIGHT, findAnimal } from '../lib/animals'
-import { useId } from 'react'
 
 /* ==========================================================================
    픽셀 아트 — 이미지 파일 없이 문자 격자로 그리는 SVG 스프라이트
@@ -74,26 +75,54 @@ export function PixelStrip({ sprite, scale = 3, className }: { sprite: Sprite; s
 -------------------------------------------------------------------------- */
 
 /**
- * 동물 그림 (public/animals/<id>.png) — height: 화면 높이(px), 너비는 그림 비율대로
- * 목록은 src/lib/animals.ts. 모르는 id는 기본 동물(고양이)로 그립니다.
+ * 동물 그림 (public/animals/<id>.png) + 착용한 액세서리를 위에 겹쳐 그림
+ * - height: 화면 높이(px). 생략하면 className에서 [--h:92px] sm:[--h:115px] 처럼 CSS 변수로 지정
+ * - outfit: 착용한 액세서리 id 목록 (부위 순서대로 겹침)
+ * 목록은 src/lib/animals.ts · src/lib/accessories.ts. 모르는 동물 id는 기본 동물(고양이)로 그립니다.
  */
 export function AnimalArt({
   animal,
   height,
+  outfit,
   className = '',
   label,
 }: {
   animal?: string
-  height: number
+  height?: number
+  outfit?: string[]
   className?: string
   label?: string
 }) {
   const a = findAnimal(animal)
+  const worn = sortOutfit(outfit)
+  const style = {
+    ...(height !== undefined && { '--h': `${height}px` }),
+    height: 'var(--h)',
+    width: `calc(var(--h) * ${a.w / ANIMAL_IMAGE_HEIGHT})`,
+  } as CSSProperties
+  return (
+    <span
+      className={`relative block shrink-0 select-none ${className}`}
+      style={style}
+      role={label ? 'img' : undefined}
+      aria-label={label ? (worn.length ? `${label} (${worn.map((w) => w.name).join(', ')} 착용)` : label) : undefined}
+      aria-hidden={label ? undefined : true}
+    >
+      <img src={`/animals/${a.id}.png`} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
+      {worn.map((w) => (
+        <img key={w.id} src={`/accessories/${w.id}.png`} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
+      ))}
+    </span>
+  )
+}
+
+/** 액세서리 아이콘 (아이템만 잘라낸 정사각 그림) */
+export function AccessoryIcon({ id, size, label, className = '' }: { id: string; size: number; label?: string; className?: string }) {
   return (
     <img
-      src={`/animals/${a.id}.png`}
-      width={Math.round((height * a.w) / ANIMAL_IMAGE_HEIGHT)}
-      height={height}
+      src={`/accessories/icons/${id}.png`}
+      width={size}
+      height={size}
       alt={label ?? ''}
       aria-hidden={label ? undefined : true}
       draggable={false}
