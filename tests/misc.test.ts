@@ -5,18 +5,6 @@ import { BASE, client, dbQuery, emailOf, EXPIRED_TOKEN, expectStatus, request, t
 
 const me = client('misc')
 const intruder = client('intruder')
-const ACCESSORY_IDS = [
-  'flower_clip',
-  'round_glasses',
-  'square_glasses',
-  'sunglasses',
-  'bandana',
-  'bow_tie',
-  'scarf',
-  'heart_pin',
-  'leaf_pin',
-  'star_pin',
-]
 
 describe('미들웨어: 로그인 · 요청 출처 · 보안 헤더', () => {
   test('로그인 안 했거나 세션이 없거나 만료됐으면 401', async () => {
@@ -128,35 +116,36 @@ describe('사용자 간 격리', () => {
 })
 
 describe('내 정보 · 일일 접속 보상', () => {
-  test('보상은 하루 한 번: 두 번째부터는 같은 결과를 돌려주고 코인을 더 주지 않음', async () => {
+  test('일일 첫 접속 보상은 하루 한 번: 250코인(기부 가능) + 일일 상자 1개, 다시 요청해도 더 주지 않음', async () => {
     let info = await me.get('/api/me')
     expectStatus(info, 200)
     assert.equal(info.body.id, userIdOf('misc'))
     assert.equal(info.body.email, emailOf('misc'))
     assert.equal(info.body.coins, 0)
+    assert.equal(info.body.dailyBoxes, 0)
     assert.equal(info.body.dailyReward.claimed, false)
     assert.match(info.body.dailyReward.date, /^\d{4}-\d{2}-\d{2}$/)
 
     const first = await me.post('/api/rewards/daily')
     expectStatus(first, 200)
     assert.equal(first.body.alreadyClaimed, false)
-    assert.equal(first.body.duplicate, false, '처음 받는 액세서리는 중복이 아님')
-    assert.ok(ACCESSORY_IDS.includes(first.body.accessory.id))
-    assert.equal(first.body.coins, 10)
-    assert.equal(first.body.baseCoins, 10)
-    assert.equal(first.body.totalCoins, 10)
+    assert.equal(first.body.coins, 250)
+    assert.equal(first.body.totalCoins, 250)
+    assert.equal(first.body.donatable, 250)
+    assert.equal(first.body.dailyBoxes, 1)
     assert.equal(first.body.date, info.body.dailyReward.date)
 
-    const again = await Promise.all([me.post('/api/rewards/daily'), me.post('/api/rewards/daily')])
+    const again = await Promise.all([me.post('/api/rewards/daily'), me.post('/api/rewards/daily'), me.post('/api/rewards/daily')])
     for (const r of again) {
       expectStatus(r, 200)
       assert.equal(r.body.alreadyClaimed, true)
-      assert.equal(r.body.accessory.id, first.body.accessory.id)
-      assert.equal(r.body.totalCoins, 10)
+      assert.equal(r.body.totalCoins, 250)
+      assert.equal(r.body.dailyBoxes, 1)
     }
 
     info = await me.get('/api/me')
-    assert.equal(info.body.coins, 10)
+    assert.equal(info.body.coins, 250)
+    assert.equal(info.body.dailyBoxes, 1)
     assert.equal(info.body.dailyReward.claimed, true)
   })
 })
@@ -208,9 +197,9 @@ describe('통계 · 내보내기', () => {
     assert.equal(body.user.email, emailOf('misc'))
     assert.ok(body.events.length > 0 && body.tasks.length > 0 && body.time_blocks.length > 0)
     for (const row of [...body.events, ...body.tasks, ...body.time_blocks]) assert.equal('user_id' in row, false)
-    assert.equal(body.coins, 10)
-    assert.equal(body.accessories.length, 1)
-    assert.equal(body.daily_rewards.length, 1)
+    assert.equal(body.coins, 250)
+    assert.equal(body.daily_logins.length, 1)
+    assert.equal(body.coin_ledger.length, 1)
     assert.ok(!Number.isNaN(Date.parse(body.exported_at)))
   })
 })
@@ -229,6 +218,8 @@ describe('로그아웃 · 회원 탈퇴', () => {
     expectStatus(await leaver.post('/api/events', { title: '탈퇴 일정', start_at: '2030-09-01T09:00', end_at: '2030-09-01T10:00' }), 201)
     expectStatus(await leaver.post('/api/tasks', { title: '탈퇴 할 일', created_at: '2030-09-01T09:00' }), 201)
     expectStatus(await leaver.post('/api/rewards/daily'), 200)
+    expectStatus(await leaver.post('/api/rewards/box'), 200)
+    expectStatus(await leaver.post('/api/shelter/donate', { amount: 100 }), 200)
 
     expectStatus(await leaver.del('/api/me', { confirm: 'wrong@test.local' }), 400)
     expectStatus(await leaver.del('/api/me', {}), 400)
@@ -240,17 +231,26 @@ describe('로그아웃 · 회원 탈퇴', () => {
     expectStatus(await leaver.get('/api/me'), 401)
 
     const uid = userIdOf('leaver')
+    // 사용자 데이터가 있는 모든 표에서 지워졌는지 (표 목록은 functions/_lib/userTables.ts)
+    const tables = [
+      'sessions',
+      'events',
+      'time_blocks',
+      'tasks',
+      'daily_rewards',
+      'user_accessories',
+      'user_equips',
+      'user_animals',
+      'daily_logins',
+      'ops',
+      'draws',
+      'coin_ledger',
+      'donations',
+    ]
     const [left] = dbQuery<Record<string, number>>(
-      `SELECT
-         (SELECT COUNT(*) FROM users WHERE id = '${uid}') AS users,
-         (SELECT COUNT(*) FROM sessions WHERE user_id = '${uid}') AS sessions,
-         (SELECT COUNT(*) FROM events WHERE user_id = '${uid}') AS events,
-         (SELECT COUNT(*) FROM time_blocks WHERE user_id = '${uid}') AS blocks,
-         (SELECT COUNT(*) FROM tasks WHERE user_id = '${uid}') AS tasks,
-         (SELECT COUNT(*) FROM daily_rewards WHERE user_id = '${uid}') AS rewards,
-         (SELECT COUNT(*) FROM user_accessories WHERE user_id = '${uid}') AS accessories`,
+      `SELECT (SELECT COUNT(*) FROM users WHERE id = '${uid}') AS users, ${tables.map((t) => `(SELECT COUNT(*) FROM ${t} WHERE user_id = '${uid}') AS ${t}`).join(', ')}`,
     )
-    assert.deepEqual(left, { users: 0, sessions: 0, events: 0, blocks: 0, tasks: 0, rewards: 0, accessories: 0 })
+    assert.deepEqual(left, Object.fromEntries(['users', ...tables].map((t) => [t, 0])))
     expectStatus(await me.get('/api/me'), 200)
   })
 })

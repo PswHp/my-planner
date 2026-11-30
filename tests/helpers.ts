@@ -12,6 +12,15 @@ export const ROOT = join(import.meta.dirname, '..')
 export const STATE = join(ROOT, '.wrangler', 'test-state')
 export const WRANGLER = join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js')
 
+/** 테스트 서버의 보호소 공동 목표 주 = 이번 주 (한국 시간 월요일) */
+export const GOAL_TEST_WEEK = (() => {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    new Date(),
+  )
+  const ms = Date.parse(`${today}T00:00:00Z`)
+  return new Date(ms - ((new Date(ms).getUTCDay() + 6) % 7) * 86_400_000).toISOString().slice(0, 10)
+})()
+
 export const PORT = 8799
 export const BASE = `http://127.0.0.1:${PORT}`
 
@@ -29,6 +38,15 @@ export const TEST_USERS = [
   'keeper',
   'notices',
   'animals',
+  'shop',
+  'ledger',
+  'gacha',
+  'pity',
+  'donorA',
+  'donorB',
+  'donorC',
+  'donorD',
+  'bystander',
 ] as const
 export type TestUser = (typeof TEST_USERS)[number]
 

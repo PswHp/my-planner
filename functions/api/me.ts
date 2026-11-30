@@ -3,38 +3,69 @@ import type { Handler } from '../_lib/env'
 import { HttpError, json, readJson, setCookie } from '../_lib/http'
 import { logDeletedUser, purgeDeletedUsers } from '../_lib/deletedUsers'
 import { rewardDate } from '../_lib/rewards'
-import { canSelectAnimal, DEFAULT_ANIMAL } from '../_lib/animals'
+import { animalsQuery, DEFAULT_ANIMAL, ownedAnimalIds } from '../_lib/animals'
 import { outfitsQuery, toOutfits } from '../_lib/equips'
+import { badgeFrom, badgeQuery, type WeekRow } from '../_lib/shelter'
+import { currentWeek } from '../_lib/week'
+import { USER_TABLES } from '../_lib/userTables'
 
 /**
- * GET /api/me — 로그인 사용자 + 보유 코인 + 대표 동물 + 동물별 착용 액세서리 + 오늘 접속 보상 수령 여부
+ * GET /api/me — 로그인 사용자 + 지갑(코인 · 기부 가능 코인 · 다이아) + 일일 상자 · SSR 선택 누적
+ *  + 대표 동물 · 가진 동물 · 동물별 착용 액세서리 + 보호소 배지 + 오늘 접속 보상 수령 여부
  * (페이지를 열 때 한 번만 호출되므로 보상 확인용 API를 따로 부르지 않음)
  * 앱을 열 때마다 보관 기간이 지난 탈퇴 기록도 함께 정리합니다.
  */
 export const onRequestGet: Handler = async ({ env, data }) => {
+  const db = env.DB
+  const uid = data.user.id
   const date = rewardDate()
-  const [, result, equips] = await env.DB.batch([
-    purgeDeletedUsers(env.DB),
-    env.DB.prepare(
-      `SELECT u.coins, u.animal, EXISTS(SELECT 1 FROM daily_rewards WHERE user_id = u.id AND reward_date = ?2) AS claimed
-         FROM users u WHERE u.id = ?1`,
-    ).bind(data.user.id, date),
-    outfitsQuery(env.DB, data.user.id),
+  const [, result, equips, animals, lastWeek] = await db.batch([
+    purgeDeletedUsers(db),
+    db
+      .prepare(
+        `SELECT u.coins, u.coins_donatable AS donatable, u.diamonds, u.daily_boxes AS dailyBoxes, u.pity, u.animal,
+                EXISTS(SELECT 1 FROM daily_logins WHERE user_id = u.id AND login_date = ?2) AS claimed
+           FROM users u WHERE u.id = ?1`,
+      )
+      .bind(uid, date),
+    outfitsQuery(db, uid),
+    animalsQuery(db, uid),
+    badgeQuery(db, currentWeek()),
   ])
-  const row = (result.results as { coins: number; animal: string; claimed: number }[])[0]
+  const row = (
+    result.results as {
+      coins: number
+      donatable: number
+      diamonds: number
+      dailyBoxes: number
+      pity: number
+      animal: string
+      claimed: number
+    }[]
+  )[0]
+  const owned = ownedAnimalIds(animals.results as { animal_id: string }[])
   return json({
     ...data.user,
     coins: row?.coins ?? 0,
-    animal: row?.animal ?? DEFAULT_ANIMAL,
+    donatable: row?.donatable ?? 0,
+    diamonds: row?.diamonds ?? 0,
+    dailyBoxes: row?.dailyBoxes ?? 0,
+    pity: row?.pity ?? 0,
+    animal: row && owned.includes(row.animal) ? row.animal : DEFAULT_ANIMAL,
+    animals: owned,
     outfits: toOutfits(equips.results as { animal: string; accessory_id: string }[]),
+    badge: badgeFrom(lastWeek.results as unknown as WeekRow[], uid),
     dailyReward: { date, claimed: row?.claimed === 1 },
   })
 }
 
-/** PATCH /api/me { animal } — 대표 동물 바꾸기 (고를 수 있는 동물만) */
+/** PATCH /api/me { animal } — 대표 동물 바꾸기 (가진 동물만) */
 export const onRequestPatch: Handler = async ({ env, request, data }) => {
   const body = await readJson(request)
-  if (!canSelectAnimal(body.animal)) throw new HttpError(400, 'animal: 고를 수 없는 동물입니다.')
+  const { results } = await animalsQuery(env.DB, data.user.id).all<{ animal_id: string }>()
+  if (typeof body.animal !== 'string' || !ownedAnimalIds(results).includes(body.animal)) {
+    throw new HttpError(400, 'animal: 고를 수 없는 동물입니다.')
+  }
   await env.DB.prepare('UPDATE users SET animal = ? WHERE id = ?').bind(body.animal, data.user.id).run()
   return json({ animal: body.animal })
 }
@@ -45,13 +76,7 @@ export const onRequestDelete: Handler = async ({ env, request, data }) => {
   if (body.confirm !== data.user.email) throw new HttpError(400, '확인용 이메일이 일치하지 않습니다.')
   const uid = data.user.id
   await env.DB.batch([
-    env.DB.prepare('DELETE FROM daily_rewards WHERE user_id = ?').bind(uid),
-    env.DB.prepare('DELETE FROM user_equips WHERE user_id = ?').bind(uid),
-    env.DB.prepare('DELETE FROM user_accessories WHERE user_id = ?').bind(uid),
-    env.DB.prepare('DELETE FROM time_blocks WHERE user_id = ?').bind(uid),
-    env.DB.prepare('DELETE FROM tasks WHERE user_id = ?').bind(uid),
-    env.DB.prepare('DELETE FROM events WHERE user_id = ?').bind(uid),
-    env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(uid),
+    ...USER_TABLES.map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(uid)),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(uid),
     await logDeletedUser(env.DB, uid),
     purgeDeletedUsers(env.DB),

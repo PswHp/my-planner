@@ -27,7 +27,7 @@ export const onRequestGet: Handler = async ({ env, request, data }) => {
         ORDER BY start_at LIMIT 1`,
     ).bind(uid, `${date}T00:00`, `${date}T23:59`),
     env.DB.prepare('SELECT COUNT(*) AS n FROM tasks WHERE user_id = ? AND done = 0 AND due_date = ?').bind(uid, date),
-    env.DB.prepare('SELECT 1 FROM daily_rewards WHERE user_id = ? AND reward_date = ?').bind(uid, date),
+    env.DB.prepare('SELECT 1 FROM daily_logins WHERE user_id = ? AND login_date = ?').bind(uid, date),
   ])
 
   const count = (r: D1Result) => (r.results[0] as { n: number }).n

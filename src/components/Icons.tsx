@@ -112,6 +112,22 @@ export const PawIcon = () => (
     <path d="M12 11c-3 0-6 4.5-6 7a3 3 0 0 0 3 3c1.2 0 2-.6 3-.6s1.8.6 3 .6a3 3 0 0 0 3-3c0-2.5-3-7-6-7z" />
   </svg>
 )
+/** 상점 (가게 차양) */
+export const ShopIcon = () => (
+  <svg {...base}>
+    <path d="M4 9.5 5.5 4h13L20 9.5" />
+    <path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0" />
+    <path d="M5.5 12v8h13v-8M10 20v-4.5h4V20" />
+  </svg>
+)
+/** 보호소 (하트가 있는 집) */
+export const ShelterIcon = () => (
+  <svg {...base}>
+    <path d="M3 10.5 12 3l9 7.5" />
+    <path d="M5 9v11h14V9" />
+    <path d="M12 17.2s-2.8-1.7-2.8-3.6a1.5 1.5 0 0 1 2.8-.8 1.5 1.5 0 0 1 2.8.8c0 1.9-2.8 3.6-2.8 3.6z" />
+  </svg>
+)
 export const BagIcon = () => (
   <svg {...base}>
     <path d="M5 8h14l-1 13H6z" />

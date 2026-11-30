@@ -11,6 +11,8 @@ import { PrivacyPage, TermsPage } from './pages/LegalPages'
 import LoginPage from './pages/LoginPage'
 import SettingsPage from './pages/SettingsPage'
 import AnimalsPage from './pages/AnimalsPage'
+import ShelterPage from './pages/ShelterPage'
+import ShopPage from './pages/ShopPage'
 import StatsPage from './pages/StatsPage'
 import TasksPage from './pages/TasksPage'
 import TimeBlocksPage from './pages/TimeBlocksPage'
@@ -96,6 +98,8 @@ export default function App() {
           <Route path="/blocks" element={<TimeBlocksPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/animals" element={<AnimalsPage user={user} onUserPatch={(patch) => setUser({ ...user, ...patch })} />} />
+          <Route path="/shop" element={<ShopPage user={user} onUserPatch={(patch) => setUser({ ...user, ...patch })} />} />
+          <Route path="/shelter" element={<ShelterPage user={user} onUserPatch={(patch) => setUser({ ...user, ...patch })} />} />
           <Route path="/settings" element={<SettingsPage user={user} onSignedOut={signedOut} />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
@@ -105,7 +109,13 @@ export default function App() {
           animal={user.animal}
           outfit={user.outfits[user.animal]}
           onDone={(r) => {
-            setUser({ ...user, coins: r.totalCoins, dailyReward: { ...user.dailyReward, claimed: true } })
+            setUser({
+              ...user,
+              coins: r.coins,
+              donatable: r.donatable,
+              dailyBoxes: r.dailyBoxes,
+              dailyReward: { ...user.dailyReward, claimed: true },
+            })
             notifyDataChanged() // 상단 바 알림의 '보상' 항목 지우기
           }}
           onLater={() => {

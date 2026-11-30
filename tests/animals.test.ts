@@ -17,32 +17,33 @@ describe('대표 동물', () => {
     assert.equal(await animalOf(), 'cat')
   })
 
-  test('N등급 동물로 바꾸면 저장되고, 다른 사용자에게는 영향 없음', async () => {
+  test('가진 동물(N등급 기본 제공)로 바꾸면 저장되고, 다른 사용자에게는 영향 없음', async () => {
     const before = await animalOf(intruder)
-    const res = await me.patch('/api/me', { animal: 'penguin' })
+    const res = await me.patch('/api/me', { animal: 'dog' })
     expectStatus(res, 200)
-    assert.deepEqual(res.body, { animal: 'penguin' })
-    assert.equal(await animalOf(), 'penguin')
+    assert.deepEqual(res.body, { animal: 'dog' })
+    assert.equal(await animalOf(), 'dog')
     assert.equal(await animalOf(intruder), before)
   })
 
   test('목록에 없거나 형식이 틀리면 400, 값은 그대로', async () => {
-    for (const animal of ['dragon', '', 'PENGUIN', 3, null, undefined]) {
+    // dragon: 목록에 없음 · cream_cat: 아직 없는 R등급 · fox: 출시 목록에서 빠진 동물
+    for (const animal of ['dragon', 'cream_cat', 'fox', '', 'DOG', 3, null, undefined]) {
       expectStatus(await me.patch('/api/me', { animal }), 400)
     }
-    assert.equal(await animalOf(), 'penguin')
+    assert.equal(await animalOf(), 'dog')
   })
 
   test('Origin 없이 바꾸기 요청하면 403 (CSRF)', async () => {
     const res = await request('PATCH', '/api/me', { body: { animal: 'fox' }, headers: { cookie: `sid=${tokenOf('animals')}` } })
     expectStatus(res, 403)
-    assert.equal(await animalOf(), 'penguin')
+    assert.equal(await animalOf(), 'dog')
   })
 
   test('내보내기에 대표 동물 포함', async () => {
     const res = await me.get('/api/export')
     expectStatus(res, 200)
-    assert.equal((res.body as { animal: string }).animal, 'penguin')
+    assert.equal((res.body as { animal: string }).animal, 'dog')
   })
 })
 
@@ -52,25 +53,27 @@ describe('액세서리 도감', () => {
     expectStatus(res, 200)
     const body = res.body as { owned: unknown[]; total: number; byRarity: Record<string, { owned: number; total: number }> }
     assert.deepEqual(body.owned, [])
-    assert.equal(body.total, 10)
+    assert.equal(body.total, 13)
     assert.deepEqual(body.byRarity, {
-      N: { owned: 0, total: 10 },
-      R: { owned: 0, total: 0 },
-      SR: { owned: 0, total: 0 },
-      SSR: { owned: 0, total: 0 },
+      N: { owned: 0, total: 4 },
+      R: { owned: 0, total: 4 },
+      SR: { owned: 0, total: 3 },
+      SSR: { owned: 0, total: 2 },
     })
     assert.deepEqual((res.body as { bySlot: unknown }).bySlot, {
+      body: { owned: 0, total: 1 },
       neck: { owned: 0, total: 3 },
       chest: { owned: 0, total: 3 },
       face: { owned: 0, total: 3 },
-      head: { owned: 0, total: 1 },
+      head: { owned: 0, total: 3 },
     })
   })
 
   test('보상으로 받은 액세서리가 이름 · 등급 · 받은 시각과 함께 나옴', async () => {
-    const reward = await me.post('/api/rewards/daily')
+    expectStatus(await me.post('/api/rewards/daily'), 200)
+    const reward = await me.post('/api/rewards/box')
     expectStatus(reward, 200)
-    const got = (reward.body as { accessory: { id: string; name: string; rarity: string } }).accessory
+    const got = (reward.body as { result: { id: string; name: string; rarity: string } }).result
 
     const res = await me.get('/api/accessories')
     const body = res.body as { owned: any[]; byRarity: Record<string, { owned: number }> }
@@ -110,29 +113,29 @@ describe('액세서리 착용 (PUT /api/equips)', () => {
   })
 
   test('부위에 착용하면 저장되고, 같은 부위의 다른 액세서리는 바뀜', async () => {
-    let res = await put('penguin', 'face', 'round_glasses')
+    let res = await put('dog', 'face', 'round_glasses')
     expectStatus(res, 200)
-    assert.deepEqual(res.body, { outfits: { penguin: ['round_glasses'] } })
+    assert.deepEqual(res.body, { outfits: { dog: ['round_glasses'] } })
 
-    res = await put('penguin', 'face', 'sunglasses')
-    assert.deepEqual(res.body, { outfits: { penguin: ['sunglasses'] } })
+    res = await put('dog', 'face', 'sunglasses')
+    assert.deepEqual(res.body, { outfits: { dog: ['sunglasses'] } })
 
-    res = await put('penguin', 'neck', 'bow_tie')
-    assert.deepEqual((res.body as { outfits: Record<string, string[]> }).outfits.penguin.sort(), ['bow_tie', 'sunglasses'])
+    res = await put('dog', 'neck', 'bow_tie')
+    assert.deepEqual((res.body as { outfits: Record<string, string[]> }).outfits.dog.sort(), ['bow_tie', 'sunglasses'])
   })
 
   test('동물마다 따로 저장', async () => {
     expectStatus(await put('cat', 'face', 'round_glasses'), 200)
     const o = await outfits()
     assert.deepEqual(o.cat, ['round_glasses'])
-    assert.deepEqual(o.penguin.sort(), ['bow_tie', 'sunglasses'])
+    assert.deepEqual(o.dog.sort(), ['bow_tie', 'sunglasses'])
   })
 
   test('벗기 (accessory: null) — 착용하지 않은 부위를 벗겨도 괜찮음', async () => {
-    expectStatus(await put('penguin', 'face', null), 200)
-    expectStatus(await put('penguin', 'head', null), 200)
+    expectStatus(await put('dog', 'face', null), 200)
+    expectStatus(await put('dog', 'head', null), 200)
     const o = await outfits()
-    assert.deepEqual(o.penguin, ['bow_tie'])
+    assert.deepEqual(o.dog, ['bow_tie'])
     assert.deepEqual(o.cat, ['round_glasses'])
   })
 
@@ -142,9 +145,17 @@ describe('액세서리 착용 (PUT /api/equips)', () => {
         (r) => r.accessory_id,
       ),
     )
-    const notOwned = ['flower_clip', 'heart_pin', 'leaf_pin', 'star_pin', 'bandana', 'scarf', 'square_glasses'].find(
-      (id) => !owned.has(id),
-    )!
+    const notOwned = [
+      'flower_clip',
+      'heart_pin',
+      'leaf_pin',
+      'star_pin',
+      'bandana',
+      'scarf',
+      'square_glasses',
+      'mint_hat',
+      'berry_beret',
+    ].find((id) => !owned.has(id))!
     const slotOf: Record<string, string> = {
       flower_clip: 'head',
       heart_pin: 'chest',
@@ -153,15 +164,17 @@ describe('액세서리 착용 (PUT /api/equips)', () => {
       bandana: 'neck',
       scarf: 'neck',
       square_glasses: 'face',
+      mint_hat: 'head',
+      berry_beret: 'head',
     }
 
-    expectStatus(await put('penguin', slotOf[notOwned], notOwned), 400) // 갖고 있지 않음
-    expectStatus(await put('penguin', 'face', 'bow_tie'), 400) // 부위가 다름
-    expectStatus(await put('penguin', 'face', 'crown_gold'), 400) // 목록에 없음
+    expectStatus(await put('dog', slotOf[notOwned], notOwned), 400) // 갖고 있지 않음
+    expectStatus(await put('dog', 'face', 'bow_tie'), 400) // 부위가 다름
+    expectStatus(await put('dog', 'face', 'crown_gold'), 400) // 목록에 없음
     expectStatus(await put('dragon', 'face', 'round_glasses'), 400) // 고를 수 없는 동물
-    expectStatus(await put('penguin', 'tail', 'round_glasses'), 400) // 없는 부위
-    expectStatus(await put('penguin', 'face', 3), 400)
-    assert.deepEqual((await outfits()).penguin, ['bow_tie'])
+    expectStatus(await put('dog', 'tail', 'round_glasses'), 400) // 없는 부위
+    expectStatus(await put('dog', 'face', 3), 400)
+    assert.deepEqual((await outfits()).dog, ['bow_tie'])
   })
 
   test('착용 기록은 이 사용자 것만 생김 · Origin 없으면 403', async () => {
@@ -179,7 +192,7 @@ describe('액세서리 착용 (PUT /api/equips)', () => {
     const equips = (res.body as { equips: { animal: string; slot: string; accessory_id: string }[] }).equips
     assert.deepEqual(equips, [
       { animal: 'cat', slot: 'face', accessory_id: 'round_glasses' },
-      { animal: 'penguin', slot: 'neck', accessory_id: 'bow_tie' },
+      { animal: 'dog', slot: 'neck', accessory_id: 'bow_tie' },
     ])
   })
 })

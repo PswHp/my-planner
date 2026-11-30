@@ -28,7 +28,21 @@ test('탈퇴 전에 만들어진 계정(복구로 되살아난 계정)만 다시
 
 test('삭제 SQL: 모든 표에서 그 사용자만, 따옴표는 이스케이프', () => {
   const sql = redeleteSql("a'b")
-  for (const table of ['daily_rewards', 'user_equips', 'user_accessories', 'time_blocks', 'tasks', 'events', 'sessions']) {
+  for (const table of [
+    'daily_rewards',
+    'user_equips',
+    'user_accessories',
+    'time_blocks',
+    'tasks',
+    'events',
+    'sessions',
+    'user_animals',
+    'daily_logins',
+    'ops',
+    'draws',
+    'coin_ledger',
+    'donations',
+  ]) {
     assert.ok(sql.includes(`DELETE FROM ${table} WHERE user_id = 'a''b'`), table)
   }
   assert.ok(sql.includes(`DELETE FROM users WHERE id = 'a''b'`))

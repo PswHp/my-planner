@@ -365,6 +365,7 @@ function PetCard({ user, onUserPatch, className = '' }: { user: Me; onUserPatch:
       {decorating && (
         <DecorateModal
           animal={animal}
+          owned={user.animals}
           outfits={user.outfits}
           onAnimalChange={(a) => onUserPatch({ animal: a })}
           onOutfitsChange={(outfits) => onUserPatch({ outfits })}

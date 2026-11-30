@@ -49,6 +49,7 @@ export default function AnimalsPage({ user, onUserPatch }: { user: Me; onUserPat
       <section className="card p-4 sm:p-5" aria-label="꾸미기">
         <DecoratePanel
           animal={current.id}
+          owned={user.animals}
           outfits={user.outfits}
           onAnimalChange={(animal) => onUserPatch({ animal })}
           onOutfitsChange={(outfits) => onUserPatch({ outfits })}

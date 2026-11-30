@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { ANIMAL_IMAGE_HEIGHT, ANIMALS, DEFAULT_ANIMAL, findAnimal } from '../../src/lib/animals.ts'
-import { ANIMALS as SERVER_ANIMALS, canSelectAnimal, DEFAULT_ANIMAL as SERVER_DEFAULT } from '../../functions/_lib/animals.ts'
+import { ANIMALS as SERVER_ANIMALS, DEFAULT_ANIMAL as SERVER_DEFAULT, isStarter, ownedAnimalIds } from '../../functions/_lib/animals.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
 
@@ -35,11 +35,21 @@ describe('동물 목록', () => {
   test('모르는 id는 기본 동물로', () => {
     assert.equal(findAnimal('dragon').id, DEFAULT_ANIMAL)
     assert.equal(findAnimal(undefined).id, DEFAULT_ANIMAL)
-    assert.equal(findAnimal('fox').name, '여우')
+    assert.equal(findAnimal('fox').id, DEFAULT_ANIMAL) // 출시 목록에서 빠진 동물
+    assert.equal(findAnimal('moon_cat').name, '달빛 고양이')
   })
 
-  test('고를 수 있는 동물: 목록에 있는 N등급만', () => {
-    for (const a of SERVER_ANIMALS) assert.equal(canSelectAnimal(a.id), a.rarity === 'N')
-    for (const bad of ['dragon', '', null, 1, {}, 'CAT']) assert.equal(canSelectAnimal(bad), false)
+  test('가진 동물: N등급 4마리는 기본 + 얻은 기록 (목록에서 빠진 동물은 제외)', () => {
+    assert.deepEqual(ownedAnimalIds([]), ['cat', 'dog', 'rabbit', 'bear'])
+    assert.deepEqual(ownedAnimalIds([{ animal_id: 'moon_cat' }, { animal_id: 'fox' }, { animal_id: 'cream_cat' }]), [
+      'cat',
+      'dog',
+      'rabbit',
+      'bear',
+      'cream_cat',
+      'moon_cat',
+    ])
+    for (const a of SERVER_ANIMALS) assert.equal(isStarter(a.id), a.rarity === 'N')
+    assert.equal(isStarter('fox'), false)
   })
 })

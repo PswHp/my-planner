@@ -2,29 +2,19 @@ import { useEffect, useState } from 'react'
 import { canWear, findAccessoryInfo, SLOT_DISPLAY, SLOT_LABEL, sortOutfit, type Slot } from '../lib/accessories'
 import { ANIMALS, findAnimal, type Animal } from '../lib/animals'
 import { api, type AccessoryCollection, type Rarity } from '../lib/api'
+import { RARITY_LABEL, RarityBadge } from './Items'
 import { Modal } from './Modal'
 import { AccessoryIcon, AnimalArt, GRASS, PixelStrip } from './Pixel'
+
+export { RarityBadge }
 
 /* ==========================================================================
    꾸미기 — 동물 / 액세서리 / 배경
    대시보드의 '꾸미기' 창과 '나의 동물' 페이지가 같은 화면을 씁니다.
-   지금 되는 것: 대표 동물 고르기(N등급 7마리), 모은 액세서리 착용(부위별 하나씩, 동물마다 따로 저장).
-   배경 바꾸기 · R등급 이상 동물은 준비 중.
+   동물: 가진 동물 중 대표 고르기 (N 4마리 기본, 나머지는 상점 뽑기 · SSR 선택) — 없는 동물은 잠긴 카드로 이름 · 등급만
+   액세서리: 모은 것 착용 (부위별 하나씩, 동물마다 따로 저장) / 배경: 준비 중
 ========================================================================== */
 const RARITIES: Rarity[] = ['N', 'R', 'SR', 'SSR']
-const RARITY_LABEL = { N: '일반', R: '레어', SR: '슈퍼 레어', SSR: '스페셜' } as const
-
-export function RarityBadge({ rarity, small = false }: { rarity: Rarity; small?: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full font-extrabold text-white ${small ? 'px-1.5 py-px text-[10px]' : 'px-2 py-0.5 text-[11px]'}`}
-      style={{ background: `var(--color-rarity-${rarity.toLowerCase()})` }}
-    >
-      {rarity} {!small && <span className="font-semibold opacity-90">· {RARITY_LABEL[rarity]}</span>}
-    </span>
-  )
-}
-
 /** 준비 중 표시 칸 */
 function SoonCard({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
@@ -98,11 +88,41 @@ function AnimalCard({
         <AnimalArt animal={a.id} outfit={outfit} height={80} className={busy ? 'animate-bob opacity-70' : ''} />
       </span>
       <span className="text-sm font-bold">{a.name}</span>
+      <RarityBadge rarity={a.rarity} small />
     </button>
   )
 }
 
-function AnimalsTab({ current, outfits, onChange }: { current: string; outfits: Outfits; onChange: (animal: string) => void }) {
+/** 아직 없는 동물 — 흐린 그림 + 이름 · 등급 (뽑기로 만날 수 있음) */
+function LockedAnimalCard({ a }: { a: Animal }) {
+  return (
+    <div
+      className="relative flex w-full flex-col items-center gap-1.5 rounded-card border border-dashed border-line-strong p-2 pb-2.5"
+      aria-label={`${a.name} (아직 없음, 상점 뽑기로 만날 수 있어요)`}
+    >
+      <span className="absolute top-1.5 right-1.5 z-10 rounded-full bg-surface-sunken px-1.5 py-px text-[10px] font-bold text-ink-subtle">
+        🔒 미보유
+      </span>
+      <span className="grid h-24 w-full place-items-end justify-center rounded-[12px] bg-surface-muted pb-2">
+        <AnimalArt animal={a.id} height={80} className="opacity-40 grayscale" />
+      </span>
+      <span className="text-sm font-bold text-ink-muted">{a.name}</span>
+      <RarityBadge rarity={a.rarity} small />
+    </div>
+  )
+}
+
+function AnimalsTab({
+  current,
+  owned,
+  outfits,
+  onChange,
+}: {
+  current: string
+  owned: string[]
+  outfits: Outfits
+  onChange: (animal: string) => void
+}) {
   const selectedId = findAnimal(current).id
   const { saving, error, choose } = useChooseAnimal(selectedId, onChange)
   return (
@@ -110,24 +130,35 @@ function AnimalsTab({ current, outfits, onChange }: { current: string; outfits: 
       {error && <p className="alert-error">{error}</p>}
       {RARITIES.map((rarity) => {
         const list = ANIMALS.filter((a) => a.rarity === rarity)
+        const have = list.filter((a) => owned.includes(a.id)).length
         return (
           <section key={rarity} aria-label={`${RARITY_LABEL[rarity]} 등급 동물`}>
             <div className="mb-2 flex items-center gap-2">
               <RarityBadge rarity={rarity} />
-              <span className="text-xs text-ink-subtle">{list.length > 0 ? `${list.length}마리 · 모두 기본 제공` : '준비 중'}</span>
+              <span className="text-xs text-ink-subtle">
+                {list.length === 0
+                  ? '준비 중'
+                  : rarity === 'N'
+                    ? `${list.length}마리 · 모두 기본 제공`
+                    : `${have} / ${list.length}마리 · 상점 뽑기로 만나요`}
+              </span>
             </div>
             {list.length > 0 ? (
               <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                 {list.map((a) => (
                   <li key={a.id}>
-                    <AnimalCard
-                      outfit={outfits[a.id]}
-                      a={a}
-                      selected={a.id === selectedId}
-                      busy={saving === a.id}
-                      disabled={!!saving}
-                      onChoose={() => choose(a.id)}
-                    />
+                    {owned.includes(a.id) ? (
+                      <AnimalCard
+                        outfit={outfits[a.id]}
+                        a={a}
+                        selected={a.id === selectedId}
+                        busy={saving === a.id}
+                        disabled={!!saving}
+                        onChoose={() => choose(a.id)}
+                      />
+                    ) : (
+                      <LockedAnimalCard a={a} />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -391,12 +422,14 @@ export type Outfits = Record<string, string[]>
 
 interface DecorateProps {
   animal: string
+  /** 가진 동물 id */
+  owned: string[]
   outfits: Outfits
   onAnimalChange: (animal: string) => void
   onOutfitsChange: (outfits: Outfits) => void
 }
 
-export function DecoratePanel({ animal, outfits, onAnimalChange, onOutfitsChange }: DecorateProps) {
+export function DecoratePanel({ animal, owned, outfits, onAnimalChange, onOutfitsChange }: DecorateProps) {
   const [tab, setTab] = useState<Tab>('animals')
   const id = findAnimal(animal).id
   const outfit = outfits[id] ?? []
@@ -410,7 +443,7 @@ export function DecoratePanel({ animal, outfits, onAnimalChange, onOutfitsChange
         ))}
       </div>
       <div role="tabpanel">
-        {tab === 'animals' && <AnimalsTab current={id} outfits={outfits} onChange={onAnimalChange} />}
+        {tab === 'animals' && <AnimalsTab current={id} owned={owned} outfits={outfits} onChange={onAnimalChange} />}
         {tab === 'accessories' && <AccessoriesTab animal={id} outfit={outfit} onOutfitsChange={onOutfitsChange} />}
         {tab === 'backgrounds' && <BackgroundsTab animal={id} outfit={outfit} />}
       </div>

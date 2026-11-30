@@ -66,6 +66,8 @@ run('API 서버', [
   STATE,
   '--binding',
   `APP_URL=${APP_URL}`,
+  '--binding',
+  'DEV_TOOLS=1', // 로컬 전용 도구 (테스트 다이아 등)
   '--show-interactive-dev-session=false',
 ])
 run('화면(Vite)', [VITE, '--strictPort'], { DAILUMI_DEV_SID: DEV_TOKEN })

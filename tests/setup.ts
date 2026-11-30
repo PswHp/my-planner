@@ -9,7 +9,20 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { BASE, emailOf, EXPIRED_TOKEN, PORT, ROOT, STATE, TEST_USERS, tokenOf, userIdOf, WRANGLER, wrangler } from './helpers.ts'
+import {
+  BASE,
+  emailOf,
+  EXPIRED_TOKEN,
+  GOAL_TEST_WEEK,
+  PORT,
+  ROOT,
+  STATE,
+  TEST_USERS,
+  tokenOf,
+  userIdOf,
+  WRANGLER,
+  wrangler,
+} from './helpers.ts'
 
 let server: ChildProcess | undefined
 
@@ -82,6 +95,8 @@ export async function globalSetup() {
       STATE,
       '--binding',
       `APP_URL=${BASE}`,
+      '--binding',
+      `SHELTER_GOAL_WEEK=${GOAL_TEST_WEEK}`,
       '--show-interactive-dev-session=false',
       '--inspector-port',
       '0',

@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { api, type DailyRewardResult } from '../lib/api'
+import { api, type Balance, type BoxOpen, type DailyClaim } from '../lib/api'
 import { findAnimal } from '../lib/animals'
 import { AccessoryIcon, AnimalArt, PixelArt } from './Pixel'
 import { findAccessoryInfo } from '../lib/accessories'
+import { RARITY_LABEL } from './Items'
 import { COIN, GIFTS } from './rewardSprites'
 
 /**
- * 일일 첫 접속 보상
- *  ① 화면 전체 어둡게 + 블러 → ② 구름 위 고양이와 안내 → ③ 선물 상자 낙하 → ④ 보상 결과
- * 추첨 · 지급은 서버(POST /api/rewards/daily)에서만 하고, 여기서는 결과만 보여줍니다.
+ * 일일 첫 접속 보상 — 250코인 + 일일 접속 상자 1개 (상자를 열면 액세서리 1개)
+ *  ① 화면 전체 어둡게 + 블러 → ② 구름 위 동물과 안내 → ③ 선물 상자 낙하 → ④ 보상 결과
+ * 지급(POST /api/rewards/daily) · 상자 열기(POST /api/rewards/box)는 서버에서만 하고, 여기서는 결과만 보여줍니다.
+ * 받기만 하고 상자를 못 열었으면(네트워크 오류 등) 상자는 남아서 상점에서 열 수 있습니다.
  * 애니메이션은 transform / opacity 만 사용하며, '동작 줄이기' 사용자는 애니메이션을 건너뜁니다.
  */
 type Phase = 'intro' | 'ready' | 'dropping' | 'result' | 'error'
 
 const DROP_MS = 1500
-const RARITY_LABEL = { N: '일반', R: '레어', SR: '슈퍼 레어', SSR: '스페셜' } as const
 const RARITY_COLOR = {
   N: 'var(--color-rarity-n)',
   R: 'var(--color-rarity-r)',
@@ -45,11 +46,12 @@ export function DailyReward({
   animal: string
   /** 대표 동물이 착용한 액세서리 */
   outfit?: string[]
-  onDone: (r: DailyRewardResult) => void
+  /** 받은 뒤 잔액 (코인 · 기부 가능 코인 · 남은 상자 등) */
+  onDone: (balance: Balance) => void
   onLater: () => void
 }) {
   const [phase, setPhase] = useState<Phase>(() => (reducedMotion() ? 'ready' : 'intro'))
-  const [result, setResult] = useState<DailyRewardResult | null>(null)
+  const [result, setResult] = useState<Reward | null>(null)
   const [error, setError] = useState<string | null>(null)
   const busy = useRef(false)
   const primaryRef = useRef<HTMLButtonElement>(null)
@@ -83,10 +85,7 @@ export function DailyReward({
     if (animate) setPhase('dropping')
     try {
       // 서버 요청과 애니메이션을 동시에 진행하고, 둘 다 끝나면 결과 표시
-      const [r] = await Promise.all([
-        api.post<DailyRewardResult>('/rewards/daily', {}),
-        animate ? new Promise((res) => window.setTimeout(res, DROP_MS)) : null,
-      ])
+      const [r] = await Promise.all([claimAndOpen(), animate ? new Promise((res) => window.setTimeout(res, DROP_MS)) : null])
       setResult(r)
       setPhase('result')
     } catch (e) {
@@ -97,7 +96,7 @@ export function DailyReward({
     }
   }
 
-  const confirm = () => result && onDone(result)
+  const confirm = () => result && onDone(result.balance)
 
   // Esc: 결과 화면에서는 확인, 안내 화면에서는 나중에
   useEffect(() => {
@@ -165,7 +164,7 @@ export function DailyReward({
               {phase === 'error' ? (
                 <p className="mt-2 text-sm text-[#a33a33]">{error ?? '보상을 받지 못했어요.'}</p>
               ) : (
-                <p className="mt-2 text-sm text-[#6a635b]">하루 한 번, 첫 접속 선물이 도착했어요</p>
+                <p className="mt-2 text-sm text-[#6a635b]">하루 한 번, 250코인과 일일 접속 상자가 도착했어요</p>
               )}
             </Cloud>
 
@@ -239,6 +238,24 @@ export function DailyReward({
 }
 
 /* --------------------------------------------------------------------------
+   받기 + 상자 열기
+-------------------------------------------------------------------------- */
+interface Reward {
+  claim: DailyClaim
+  /** 열어 본 상자 (이미 열었거나 상자가 없으면 null) */
+  box: BoxOpen['result'] | null
+  balance: Balance
+}
+
+async function claimAndOpen(): Promise<Reward> {
+  const claim = await api.post<DailyClaim>('/rewards/daily', {})
+  const base: Balance = { coins: claim.totalCoins, donatable: claim.donatable, diamonds: 0, dailyBoxes: claim.dailyBoxes, pity: 0 }
+  if (claim.dailyBoxes < 1) return { claim, box: null, balance: base }
+  const opened = await api.post<BoxOpen>('/rewards/box', {})
+  return { claim, box: opened.result, balance: opened.balance }
+}
+
+/* --------------------------------------------------------------------------
    결과 카드
 -------------------------------------------------------------------------- */
 function ResultCard({
@@ -246,13 +263,16 @@ function ResultCard({
   onConfirm,
   primaryRef,
 }: {
-  result: DailyRewardResult
+  result: Reward
   onConfirm: () => void
   primaryRef: React.RefObject<HTMLButtonElement | null>
 }) {
-  const { accessory, duplicate, coins, baseCoins, totalCoins } = result
-  const color = RARITY_COLOR[accessory.rarity] ?? RARITY_COLOR.N
-  const high = accessory.rarity === 'SR' || accessory.rarity === 'SSR'
+  const { claim, box, balance } = result
+  const rarity = box?.rarity ?? 'N'
+  const color = RARITY_COLOR[rarity]
+  const high = rarity === 'SR' || rarity === 'SSR'
+  const loginCoins = claim.alreadyClaimed ? 0 : claim.coins
+  const dupCoins = box?.coins ?? 0
 
   return (
     <section
@@ -285,47 +305,54 @@ function ResultCard({
         <span aria-hidden="true">🎁</span> 오늘의 보상 획득!
       </h2>
 
-      {/* 액세서리 + 등급 광채 */}
-      <div className="relative mx-auto grid h-36 w-36 place-items-center">
-        <span
-          className={`absolute inset-0 rounded-full opacity-60 ${high ? 'animate-glow' : ''}`}
-          style={{ background: 'radial-gradient(circle, color-mix(in oklab, var(--rarity) 55%, transparent) 0%, transparent 70%)' }}
-          aria-hidden="true"
-        />
-        <Confetti />
-        {findAccessoryInfo(accessory.id) ? (
-          <AccessoryIcon id={accessory.id} size={104} className="relative animate-reward-pop" label={accessory.name} />
-        ) : (
-          <PixelArt sprite={GIFTS[2]} scale={6} className="relative animate-reward-pop" label={accessory.name} />
-        )}
-      </div>
-
-      <span
-        className="mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold text-white shadow-card"
-        style={{ background: 'var(--rarity)' }}
-      >
-        {accessory.rarity} <span className="font-semibold opacity-90">· {RARITY_LABEL[accessory.rarity]}</span>
-      </span>
-      <p className="mt-2 text-xl font-extrabold tracking-tight">{accessory.name}</p>
-      {accessory.description && <p className="mt-1 text-sm text-ink-muted">{accessory.description}</p>}
-
-      {duplicate && (
-        <p className="mt-4 rounded-control bg-point-purple-soft px-3 py-2.5 text-sm font-medium text-point-purple-ink">
-          이미 보유한 액세서리예요! 대신 추가 코인을 획득했어요.
-        </p>
+      {box ? (
+        <>
+          <p className="text-xs font-semibold text-ink-muted">일일 접속 상자에서 나왔어요</p>
+          {/* 액세서리 + 등급 광채 */}
+          <div className="relative mx-auto mt-1 grid h-36 w-36 place-items-center">
+            <span
+              className={`absolute inset-0 rounded-full opacity-60 ${high ? 'animate-glow' : ''}`}
+              style={{ background: 'radial-gradient(circle, color-mix(in oklab, var(--rarity) 55%, transparent) 0%, transparent 70%)' }}
+              aria-hidden="true"
+            />
+            <Confetti />
+            {findAccessoryInfo(box.id) ? (
+              <AccessoryIcon id={box.id} size={104} className="relative animate-reward-pop" label={box.name} />
+            ) : (
+              <PixelArt sprite={GIFTS[2]} scale={6} className="relative animate-reward-pop" label={box.name} />
+            )}
+          </div>
+          <span
+            className="mt-2 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold text-white shadow-card"
+            style={{ background: 'var(--rarity)' }}
+          >
+            {box.rarity} <span className="font-semibold opacity-90">· {RARITY_LABEL[box.rarity]}</span>
+          </span>
+          <p className="mt-2 text-xl font-extrabold tracking-tight">{box.name}</p>
+          {box.description && <p className="mt-1 text-sm text-ink-muted">{box.description}</p>}
+          {box.duplicate && (
+            <p className="mt-4 rounded-control bg-point-purple-soft px-3 py-2.5 text-sm font-medium text-point-purple-ink">
+              이미 가진 액세서리라 <b>{box.coins}코인</b>으로 바꿔 드렸어요.
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="mt-2 text-sm text-ink-muted">오늘의 접속 보상을 받았어요.</p>
       )}
 
-      <div className="mt-4 flex items-center justify-center gap-2 rounded-control bg-point-orange-soft px-4 py-3 text-point-orange-ink">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-control bg-point-orange-soft px-4 py-3 text-point-orange-ink">
         <PixelArt sprite={COIN} scale={3} />
-        <span className="text-lg font-extrabold">+{coins}</span>
+        <span className="text-lg font-extrabold">+{(loginCoins + dupCoins).toLocaleString()}</span>
         <span className="text-sm font-semibold">코인</span>
-        {duplicate && (
+        {loginCoins > 0 && dupCoins > 0 && (
           <span className="text-xs font-medium opacity-80">
-            (기본 {baseCoins} + 추가 {coins - baseCoins})
+            (접속 보상 {loginCoins} + 중복 보상 {dupCoins})
           </span>
         )}
       </div>
-      <p className="mt-2 text-xs text-ink-subtle">보유 코인 {totalCoins.toLocaleString()}</p>
+      <p className="mt-2 text-xs text-ink-subtle">
+        보유 코인 {balance.coins.toLocaleString()} · 그중 보호소 기부 가능 {balance.donatable.toLocaleString()}
+      </p>
 
       <button ref={primaryRef} type="button" onClick={onConfirm} className="btn-primary mt-5 min-h-12 w-full rounded-full text-[15px]">
         확인

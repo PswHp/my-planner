@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { api, type User } from '../lib/api'
+import { api, type Me, type User } from '../lib/api'
 import { SITE } from '../lib/site'
 import {
   BagIcon,
@@ -18,6 +18,8 @@ import {
   MoonIcon,
   SunIcon,
   PawIcon,
+  ShelterIcon,
+  ShopIcon,
   TrophyIcon,
   UserIcon,
 } from './Icons'
@@ -84,6 +86,22 @@ const NAV: NavItem[] = [
     tab: false,
     game: true,
   },
+  {
+    to: '/shop',
+    label: '상점',
+    short: '상점',
+    icon: <ShopIcon />,
+    tab: false,
+    game: true,
+  },
+  {
+    to: '/shelter',
+    label: '보호소',
+    short: '보호소',
+    icon: <ShelterIcon />,
+    tab: false,
+    game: true,
+  },
 ]
 
 const PLANNER_NAV = NAV.filter((n) => !n.game)
@@ -96,7 +114,7 @@ const SOON: { label: string; icon: ReactNode }[] = [
   { label: '친구', icon: <FriendsIcon /> },
 ]
 
-export function Layout({ user, onLogout }: { user: User; onLogout: () => void }) {
+export function Layout({ user, onLogout }: { user: Me; onLogout: () => void }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
 
@@ -159,7 +177,7 @@ const sideLink = (n: NavItem) => (
   </NavLink>
 )
 
-function Sidebar({ user }: { user: User }) {
+function Sidebar({ user }: { user: Me }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col overflow-hidden border-r border-line bg-sidebar md:flex lg:w-60">
       {/* 상단: 로고 */}
@@ -222,7 +240,10 @@ function Sidebar({ user }: { user: User }) {
                 {isActive && <ActiveBar />}
                 <Avatar user={user} size={38} />
                 <span className="hidden min-w-0 flex-1 lg:block">
-                  <span className="block truncate text-sm font-semibold">{displayName(user)}</span>
+                  <span className="flex items-center gap-1 truncate text-sm font-semibold">
+                    <span className="truncate">{displayName(user)}</span>
+                    <BadgeMedal rank={user.badge} />
+                  </span>
                   <span className="block text-xs text-ink-subtle">프로필 · 설정</span>
                 </span>
                 <span className="hidden text-ink-subtle lg:block">
@@ -277,7 +298,7 @@ function MobileTabBar({ onOpenMenu, menuOpen }: { onOpenMenu: () => void; menuOp
 /* ---------------------------------------------------------------------------
    모바일 전체 메뉴 (바텀시트) — 하단 탭에 없는 기능 모음
 --------------------------------------------------------------------------- */
-function MobileMenu({ user, onClose, onLogout }: { user: User; onClose: () => void; onLogout: () => void }) {
+function MobileMenu({ user, onClose, onLogout }: { user: Me; onClose: () => void; onLogout: () => void }) {
   const sheetRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -310,7 +331,10 @@ function MobileMenu({ user, onClose, onLogout }: { user: User; onClose: () => vo
         >
           <Avatar user={user} size={44} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">{displayName(user)}</span>
+            <span className="flex items-center gap-1 truncate font-semibold">
+              <span className="truncate">{displayName(user)}</span>
+              <BadgeMedal rank={user.badge} />
+            </span>
             <span className="block truncate text-xs text-ink-subtle">{user.email}</span>
           </span>
           <ChevronRight />
@@ -411,6 +435,21 @@ function ModeSwitchRow() {
    공통 조각
 --------------------------------------------------------------------------- */
 export const displayName = (user: User) => user.name || user.email.split('@')[0]
+
+/** 보호소 주간 기부 1~3위 배지 (지난주 순위, 이번 주 내내) */
+export function BadgeMedal({ rank, className = '' }: { rank: 1 | 2 | 3 | null | undefined; className?: string }) {
+  if (!rank) return null
+  return (
+    <span
+      className={`shrink-0 ${className}`}
+      role="img"
+      aria-label={`지난주 보호소 기부 ${rank}위 배지`}
+      title={`지난주 보호소 기부 ${rank}위`}
+    >
+      {['🥇', '🥈', '🥉'][rank - 1]}
+    </span>
+  )
+}
 
 /** 프로필 이미지 (없으면 기본 아이콘) — 향후 캐릭터/꾸미기 아바타로 교체하기 쉬운 단일 컴포넌트 */
 export function Avatar({ user, size = 36 }: { user: User; size?: number }) {

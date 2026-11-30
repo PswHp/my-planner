@@ -2,6 +2,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** 응답 본문 전체 (예: 코인 부족 시 shortfall · diamondsNeeded) */
+    public data: Record<string, unknown> = {},
   ) {
     super(message)
   }
@@ -17,7 +19,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     if (res.status === 401) window.dispatchEvent(new Event('auth:expired'))
-    throw new ApiError(res.status, (data as { error?: string }).error ?? `요청 실패 (${res.status})`)
+    throw new ApiError(res.status, (data as { error?: string }).error ?? `요청 실패 (${res.status})`, data as Record<string, unknown>)
   }
   return data as T
 }
@@ -38,9 +40,20 @@ export interface User {
   picture: string | null
 }
 
-/** GET /api/me — 사용자 + 보유 코인 + 대표 동물 + 오늘 접속 보상 수령 여부 */
+/** GET /api/me — 사용자 + 지갑 + 대표 동물 · 가진 동물 · 착용 + 보호소 배지 + 오늘 접속 보상 수령 여부 */
 export interface Me extends User {
   coins: number
+  /** 그중 기부에 쓸 수 있는 코인 (일일 접속 보상 · 일일 상자 중복 보상) */
+  donatable: number
+  diamonds: number
+  /** 아직 열지 않은 일일 접속 상자 */
+  dailyBoxes: number
+  /** SSR 동물 선택까지 누적 뽑기 횟수 */
+  pity: number
+  /** 가진 동물 id (N등급 4마리는 기본) */
+  animals: string[]
+  /** 지난주 보호소 기부 1~3위면 그 순위 (이번 주 내내 배지) */
+  badge: 1 | 2 | 3 | null
   /** 대표 동물 id (src/lib/animals.ts) */
   animal: string
   /** 동물별 착용 액세서리 id { 동물 id: [액세서리 id] } */
@@ -63,24 +76,56 @@ export interface AccessoryCollection {
     name: string
     rarity: Rarity
     description: string
-    slot: 'neck' | 'chest' | 'face' | 'head'
+    slot: 'body' | 'neck' | 'chest' | 'face' | 'head'
     species: string[] | null
     acquired_at: string
   }[]
   total: number
   byRarity: Record<Rarity, { owned: number; total: number }>
-  bySlot: Record<'neck' | 'chest' | 'face' | 'head', { owned: number; total: number }>
+  bySlot: Record<'body' | 'neck' | 'chest' | 'face' | 'head', { owned: number; total: number }>
 }
 
-/** POST /api/rewards/daily 결과 (서버가 결정) */
-export interface DailyRewardResult {
+/** 지갑 · 상자 · 누적 횟수 (잔액을 바꾸는 요청의 응답) */
+export interface Balance {
+  coins: number
+  donatable: number
+  diamonds: number
+  dailyBoxes: number
+  pity: number
+}
+
+/** POST /api/rewards/daily — 첫 접속 보상 (250코인 + 일일 상자 1개) */
+export interface DailyClaim {
   date: string
   alreadyClaimed: boolean
-  accessory: { id: string; name: string; rarity: Rarity; description: string }
-  duplicate: boolean
   coins: number
-  baseCoins: number
   totalCoins: number
+  donatable: number
+  dailyBoxes: number
+}
+
+/** 상자 · 뽑기에서 나온 것 (서버가 결정) */
+export interface DrawResult {
+  kind: 'accessory' | 'animal'
+  id: string
+  rarity: Rarity
+  /** 이미 가지고 있어서 코인으로 바뀜 */
+  duplicate: boolean
+  /** 중복 보상 코인 */
+  coins: number
+}
+
+/** POST /api/rewards/box — 일일 상자 열기 */
+export interface BoxOpen {
+  result: DrawResult & { name: string; description: string }
+  balance: Balance
+}
+
+/** POST /api/shop/draw — 코인 상자 뽑기 */
+export interface DrawOutcome {
+  results: DrawResult[]
+  dupCoins: number
+  balance: Balance
 }
 
 export const COLORS = ['blue', 'orange', 'aqua', 'yellow', 'magenta', 'green', 'violet', 'red'] as const

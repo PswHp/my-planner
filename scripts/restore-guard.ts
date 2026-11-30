@@ -11,6 +11,7 @@
  * 대상 DB: 기본은 운영 DB(planner-db). --preview 는 미리보기 DB, --local <폴더> 는 로컬 DB(테스트용)
  * 저장 파일: --out <파일> 로 위치 지정 가능
  */
+import { USER_TABLES } from '../functions/_lib/userTables.ts'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -42,16 +43,7 @@ export function usersToRedelete(users: UserRow[], log: DeletedLog[]): UserRow[] 
 /** 사용자 1명의 데이터를 모두 지우는 SQL (DELETE /api/me 와 같은 순서) */
 export function redeleteSql(userId: string): string {
   const id = `'${userId.replace(/'/g, "''")}'`
-  return [
-    `DELETE FROM daily_rewards WHERE user_id = ${id}`,
-    `DELETE FROM user_equips WHERE user_id = ${id}`,
-    `DELETE FROM user_accessories WHERE user_id = ${id}`,
-    `DELETE FROM time_blocks WHERE user_id = ${id}`,
-    `DELETE FROM tasks WHERE user_id = ${id}`,
-    `DELETE FROM events WHERE user_id = ${id}`,
-    `DELETE FROM sessions WHERE user_id = ${id}`,
-    `DELETE FROM users WHERE id = ${id}`,
-  ].join('; ')
+  return [...USER_TABLES.map((t) => `DELETE FROM ${t} WHERE user_id = ${id}`), `DELETE FROM users WHERE id = ${id}`].join('; ')
 }
 
 /* ------------------------------------------------------------------------ */

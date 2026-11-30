@@ -16,7 +16,7 @@ const pngSize = (file: string) => {
 describe('액세서리 목록', () => {
   test('화면과 서버의 id · 이름 · 등급 · 부위 · 전용 동물 · 순서가 같음', () => {
     assert.deepEqual(
-      ACCESSORIES,
+      ACCESSORIES.map(({ id, name, rarity, slot, species }) => ({ id, name, rarity, slot, species })),
       SERVER.map(({ id, name, rarity, slot, species }) => ({ id, name, rarity, slot, species })),
     )
     assert.deepEqual(SLOTS, SERVER_SLOTS)
@@ -40,10 +40,10 @@ describe('액세서리 목록', () => {
     }
   })
 
-  test('착용 목록은 부위 순서(목 → 가슴 → 얼굴 → 머리)로, 모르는 id는 뺌', () => {
+  test('착용 목록은 부위 순서(몸 → 목 → 가슴 → 얼굴 → 머리)로, 모르는 id는 뺌', () => {
     assert.deepEqual(
-      sortOutfit(['flower_clip', 'round_glasses', 'unknown', 'heart_pin', 'scarf']).map((a) => a.id),
-      ['scarf', 'heart_pin', 'round_glasses', 'flower_clip'],
+      sortOutfit(['flower_clip', 'round_glasses', 'unknown', 'heart_pin', 'scarf', 'sage_vest']).map((a) => a.id),
+      ['sage_vest', 'scarf', 'heart_pin', 'round_glasses', 'flower_clip'],
     )
     assert.deepEqual(sortOutfit(undefined), [])
   })
@@ -56,5 +56,26 @@ describe('액세서리 목록', () => {
     assert.ok(!canWear(only, 'dog'))
     assert.ok(serverCanWear({ ...SERVER[0], species: ['cat'] }, 'cat'))
     assert.ok(!serverCanWear({ ...SERVER[0], species: ['cat'] }, 'dog'))
+  })
+})
+
+describe('상점 화면 값 = 서버 값', () => {
+  test('가격 · 확률 · 중복 보상 · SSR 선택 · 교환 비율 · 접속 보상', async () => {
+    const client = await import('../../src/lib/shop.ts')
+    const server = await import('../../functions/_lib/gacha.ts')
+    assert.deepEqual(client.DRAW_PRICE, server.COIN_BOX_PRICE)
+    assert.deepEqual(client.COIN_BOX_ODDS, server.COIN_BOX)
+    assert.deepEqual(client.DAILY_BOX_ODDS, server.DAILY_BOX)
+    assert.deepEqual(client.DUP_COINS, server.DUP_COINS)
+    assert.equal(client.PITY_TARGET, server.PITY_TARGET)
+    assert.deepEqual(client.PITY_CHOICES, server.PITY_CHOICES)
+    assert.equal(client.COINS_PER_DIAMOND, server.COINS_PER_DIAMOND)
+    assert.equal(client.DAILY_LOGIN_COINS, server.DAILY_LOGIN_COINS)
+    for (const c of [0, 1, 9, 10, 11, 255, 4499]) assert.equal(client.diamondsFor(c), server.diamondsFor(c))
+  })
+
+  test('임시 그림 표시가 있는 아이템도 그림 파일은 있음 (뽑기 결과 · 보유 목록 · SSR 선택에 쓰임)', () => {
+    for (const a of ANIMALS) assert.ok(existsSync(join(ROOT, 'public', 'animals', `${a.id}.png`)), a.id)
+    for (const a of ACCESSORIES) assert.ok(existsSync(join(ROOT, 'public', 'accessories', 'icons', `${a.id}.png`)), a.id)
   })
 })
