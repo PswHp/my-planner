@@ -14,8 +14,9 @@ import {
   PencilIcon,
   ShirtIcon,
 } from '../components/Icons'
-import { BUSH, CatArt, CLOUD, FLOWER, FLOWER_PINK, GRASS, HEART, MOUND, PixelArt, PixelStrip, SPROUT, TREE } from '../components/Pixel'
-import { api, COLOR_HEX, type CalendarEvent, type Task, type User } from '../lib/api'
+import { AnimalArt, BUSH, CLOUD, FLOWER, FLOWER_PINK, GRASS, HEART, MOUND, PixelArt, PixelStrip, SPROUT, TREE } from '../components/Pixel'
+import { api, COLOR_HEX, type CalendarEvent, type Me, type Task, type User } from '../lib/api'
+import { findAnimal } from '../lib/animals'
 import { fmt, parseDate, toDateStr, toDateTimeStr, todayStr } from '../lib/date'
 import { tasksDueOn, undatedOpenTasks } from '../lib/tasks'
 import { PREVIEW_PET } from '../lib/preview'
@@ -31,7 +32,7 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
  * '나의 동물' 카드만 디자인용 임시 데이터(PREVIEW_PET)이며, 나머지는 모두 실제 데이터입니다.
  */
 /** guideReady: 다른 창(일일 보상)이 닫혀서 처음 온 사람에게 사용법 안내를 띄워도 되는지 */
-export default function DashboardPage({ user, guideReady }: { user: User; guideReady: boolean }) {
+export default function DashboardPage({ user, guideReady }: { user: Me; guideReady: boolean }) {
   const today = todayStr()
   const [selected, setSelected] = useState(today)
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
@@ -148,7 +149,7 @@ export default function DashboardPage({ user, guideReady }: { user: User; guideR
       {error && <p className="alert-error mb-4">{error}</p>}
 
       <div className="grid gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-12">
-        <PetCard className="md:col-span-2 xl:col-span-7" />
+        <PetCard animal={user.animal} className="md:col-span-2 xl:col-span-7" />
 
         <TodayTasks className="xl:col-span-5" date={selected} today={today} tasks={dayTasks} undated={undatedTasks} />
 
@@ -182,7 +183,7 @@ export default function DashboardPage({ user, guideReady }: { user: User; guideR
         />
       )}
 
-      {guideOpen && <Guide onClose={closeGuide} />}
+      {guideOpen && <Guide animal={user.animal} onClose={closeGuide} />}
     </div>
   )
 }
@@ -243,7 +244,7 @@ function Greeting({ user, selected, today, onSelect }: { user: User; selected: s
 /* ---------------------------------------------------------------------------
    나의 동물 (디자인 미리보기 — 게임 로직 없음)
 --------------------------------------------------------------------------- */
-function PetCard({ className = '' }: { className?: string }) {
+function PetCard({ animal, className = '' }: { animal: string; className?: string }) {
   const pet = PREVIEW_PET
   const pct = Math.round((pet.exp / pet.expMax) * 100)
   const soon = '준비 중이에요'
@@ -271,7 +272,12 @@ function PetCard({ className = '' }: { className?: string }) {
             <PixelArt sprite={HEART} scale={2.5} />
             <span className="absolute -bottom-[7px] left-3 h-2.5 w-2.5 rotate-45 border-r-2 border-b-2 border-[#4a3b36] bg-white" />
           </div>
-          <CatArt height={115} className="h-[92px] w-auto animate-bob sm:h-[115px]" label="고양이 캐릭터" />
+          <AnimalArt
+            animal={animal}
+            height={115}
+            className="h-[92px] w-auto animate-bob sm:h-[115px]"
+            label={`${findAnimal(animal).name} 캐릭터`}
+          />
         </div>
       </div>
 
@@ -280,6 +286,12 @@ function PetCard({ className = '' }: { className?: string }) {
         <div className="flex flex-wrap items-center gap-1.5">
           <h2 className="text-[15px] font-bold">나의 동물</h2>
           <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning">미리보기</span>
+          <Link
+            to="/animals"
+            className="ml-auto rounded-full px-2 py-0.5 text-xs font-semibold text-brand-ink transition hover:bg-brand-soft"
+          >
+            바꾸기
+          </Link>
         </div>
 
         <p className="mt-3 flex items-center gap-1.5 text-2xl font-extrabold tracking-tight text-brand">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { api, type DailyRewardResult } from '../lib/api'
-import { CatArt, PixelArt } from './Pixel'
+import { findAnimal } from '../lib/animals'
+import { AnimalArt, PixelArt } from './Pixel'
 import { ACCESSORY_SPRITES, COIN, GIFTS, UNKNOWN_ACCESSORY } from './rewardSprites'
 
 /**
@@ -33,7 +34,16 @@ const FALLING = [
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function DailyReward({ onDone, onLater }: { onDone: (r: DailyRewardResult) => void; onLater: () => void }) {
+export function DailyReward({
+  animal,
+  onDone,
+  onLater,
+}: {
+  /** 대표 동물 id */
+  animal: string
+  onDone: (r: DailyRewardResult) => void
+  onLater: () => void
+}) {
   const [phase, setPhase] = useState<Phase>(() => (reducedMotion() ? 'ready' : 'intro'))
   const [result, setResult] = useState<DailyRewardResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -130,7 +140,7 @@ export function DailyReward({ onDone, onLater }: { onDone: (r: DailyRewardResult
             {/* 고양이 + 선물 */}
             <div className="relative z-10 mx-auto h-[130px] w-[180px]">
               <div className={`absolute bottom-0 left-1/2 -translate-x-1/2 ${phase === 'dropping' ? 'animate-cat-toss' : 'animate-bob'}`}>
-                <CatArt height={112} label="선물을 든 고양이" />
+                <AnimalArt animal={animal} height={112} label={`선물을 든 ${findAnimal(animal).name}`} />
                 <div
                   className={`absolute -bottom-1 left-1/2 -translate-x-[58%] transition duration-300 ${
                     phase === 'dropping' ? '-translate-y-10 scale-75 opacity-0' : ''

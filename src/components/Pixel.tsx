@@ -1,3 +1,4 @@
+import { ANIMAL_IMAGE_HEIGHT, findAnimal } from '../lib/animals'
 import { useId } from 'react'
 
 /* ==========================================================================
@@ -73,15 +74,25 @@ export function PixelStrip({ sprite, scale = 3, className }: { sprite: Sprite; s
 -------------------------------------------------------------------------- */
 
 /**
- * 고양이 (기본 동물) — 직접 그린 픽셀 일러스트를 줄인 이미지 (public/animals/cat.png, 190×256)
- * height: 화면 높이(px). 너비는 비율대로 정해집니다.
+ * 동물 그림 (public/animals/<id>.png) — height: 화면 높이(px), 너비는 그림 비율대로
+ * 목록은 src/lib/animals.ts. 모르는 id는 기본 동물(고양이)로 그립니다.
  */
-const CAT_RATIO = 190 / 256
-export function CatArt({ height, className = '', label }: { height: number; className?: string; label?: string }) {
+export function AnimalArt({
+  animal,
+  height,
+  className = '',
+  label,
+}: {
+  animal?: string
+  height: number
+  className?: string
+  label?: string
+}) {
+  const a = findAnimal(animal)
   return (
     <img
-      src="/animals/cat.png"
-      width={Math.round(height * CAT_RATIO)}
+      src={`/animals/${a.id}.png`}
+      width={Math.round((height * a.w) / ANIMAL_IMAGE_HEIGHT)}
       height={height}
       alt={label ?? ''}
       aria-hidden={label ? undefined : true}

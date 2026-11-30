@@ -3,9 +3,10 @@ import type { Handler } from '../_lib/env'
 import { HttpError, json, readJson, setCookie } from '../_lib/http'
 import { logDeletedUser, purgeDeletedUsers } from '../_lib/deletedUsers'
 import { rewardDate } from '../_lib/rewards'
+import { canSelectAnimal, DEFAULT_ANIMAL } from '../_lib/animals'
 
 /**
- * GET /api/me — 로그인 사용자 + 보유 코인 + 오늘 접속 보상 수령 여부
+ * GET /api/me — 로그인 사용자 + 보유 코인 + 대표 동물 + 오늘 접속 보상 수령 여부
  * (페이지를 열 때 한 번만 호출되므로 보상 확인용 API를 따로 부르지 않음)
  * 앱을 열 때마다 보관 기간이 지난 탈퇴 기록도 함께 정리합니다.
  */
@@ -14,12 +15,25 @@ export const onRequestGet: Handler = async ({ env, data }) => {
   const [, result] = await env.DB.batch([
     purgeDeletedUsers(env.DB),
     env.DB.prepare(
-      `SELECT u.coins, EXISTS(SELECT 1 FROM daily_rewards WHERE user_id = u.id AND reward_date = ?2) AS claimed
+      `SELECT u.coins, u.animal, EXISTS(SELECT 1 FROM daily_rewards WHERE user_id = u.id AND reward_date = ?2) AS claimed
          FROM users u WHERE u.id = ?1`,
     ).bind(data.user.id, date),
   ])
-  const row = (result.results as { coins: number; claimed: number }[])[0]
-  return json({ ...data.user, coins: row?.coins ?? 0, dailyReward: { date, claimed: row?.claimed === 1 } })
+  const row = (result.results as { coins: number; animal: string; claimed: number }[])[0]
+  return json({
+    ...data.user,
+    coins: row?.coins ?? 0,
+    animal: row?.animal ?? DEFAULT_ANIMAL,
+    dailyReward: { date, claimed: row?.claimed === 1 },
+  })
+}
+
+/** PATCH /api/me { animal } — 대표 동물 바꾸기 (고를 수 있는 동물만) */
+export const onRequestPatch: Handler = async ({ env, request, data }) => {
+  const body = await readJson(request)
+  if (!canSelectAnimal(body.animal)) throw new HttpError(400, 'animal: 고를 수 없는 동물입니다.')
+  await env.DB.prepare('UPDATE users SET animal = ? WHERE id = ?').bind(body.animal, data.user.id).run()
+  return json({ animal: body.animal })
 }
 
 /** DELETE /api/me — 회원 탈퇴: 사용자의 모든 데이터와 세션을 즉시 삭제 (+ 탈퇴 기록: 해시된 ID와 시각만) */

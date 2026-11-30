@@ -10,6 +10,7 @@ import DashboardPage from './pages/DashboardPage'
 import { PrivacyPage, TermsPage } from './pages/LegalPages'
 import LoginPage from './pages/LoginPage'
 import SettingsPage from './pages/SettingsPage'
+import AnimalsPage from './pages/AnimalsPage'
 import StatsPage from './pages/StatsPage'
 import TasksPage from './pages/TasksPage'
 import TimeBlocksPage from './pages/TimeBlocksPage'
@@ -91,12 +92,14 @@ export default function App() {
           <Route path="/tasks" element={<TasksPage />} />
           <Route path="/blocks" element={<TimeBlocksPage />} />
           <Route path="/stats" element={<StatsPage />} />
+          <Route path="/animals" element={<AnimalsPage user={user} onChange={(animal) => setUser({ ...user, animal })} />} />
           <Route path="/settings" element={<SettingsPage user={user} onSignedOut={signedOut} />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
       </Routes>
       {showReward && (
         <DailyReward
+          animal={user.animal}
           onDone={(r) => {
             setUser({ ...user, coins: r.totalCoins, dailyReward: { ...user.dailyReward, claimed: true } })
             notifyDataChanged() // 상단 바 알림의 '보상' 항목 지우기

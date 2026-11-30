@@ -74,11 +74,17 @@ const NAV: NavItem[] = [
     icon: <ChartIcon />,
     tab: false,
   },
+  {
+    to: '/animals',
+    label: '나의 동물',
+    short: '동물',
+    icon: <PawIcon />,
+    tab: false,
+  },
 ]
 
 /** 준비 중인 메뉴 — 아직 기능이 없어 누를 수 없게 표시만 합니다. 기능을 만들면 NAV로 옮기세요. */
 const SOON: { label: string; icon: ReactNode }[] = [
-  { label: '나의 동물', icon: <PawIcon /> },
   { label: '보관함', icon: <BagIcon /> },
   { label: '업적', icon: <TrophyIcon /> },
   { label: '친구', icon: <FriendsIcon /> },

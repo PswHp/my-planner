@@ -12,7 +12,7 @@ export const onRequestGet: Handler = async ({ env, data }) => {
     env.DB.prepare(
       'SELECT reward_date, accessory_id, rarity, duplicate, coins FROM daily_rewards WHERE user_id = ? ORDER BY reward_date',
     ).bind(uid),
-    env.DB.prepare('SELECT coins FROM users WHERE id = ?').bind(uid),
+    env.DB.prepare('SELECT coins, animal FROM users WHERE id = ?').bind(uid),
   ])
   const strip = (rows: Record<string, unknown>[]) => rows.map(({ user_id: _, ...rest }) => rest)
   return json(
@@ -23,6 +23,7 @@ export const onRequestGet: Handler = async ({ env, data }) => {
       tasks: strip(tasks.results as Record<string, unknown>[]),
       time_blocks: strip(blocks.results as Record<string, unknown>[]),
       coins: (wallet.results[0] as { coins?: number } | undefined)?.coins ?? 0,
+      animal: (wallet.results[0] as { animal?: string } | undefined)?.animal ?? null,
       accessories: accessories.results,
       daily_rewards: rewards.results,
     },

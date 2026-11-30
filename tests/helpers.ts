@@ -28,6 +28,7 @@ export const TEST_USERS = [
   'returner',
   'keeper',
   'notices',
+  'animals',
 ] as const
 export type TestUser = (typeof TEST_USERS)[number]
 

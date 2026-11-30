@@ -37,9 +37,11 @@ export interface User {
   picture: string | null
 }
 
-/** GET /api/me — 사용자 + 보유 코인 + 오늘 접속 보상 수령 여부 */
+/** GET /api/me — 사용자 + 보유 코인 + 대표 동물 + 오늘 접속 보상 수령 여부 */
 export interface Me extends User {
   coins: number
+  /** 대표 동물 id (src/lib/animals.ts) */
+  animal: string
   dailyReward: { date: string; claimed: boolean }
 }
 
