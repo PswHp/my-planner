@@ -20,6 +20,7 @@ import { findAnimal } from '../lib/animals'
 import { DecorateModal } from '../components/Decorate'
 import { fmt, parseDate, toDateStr, toDateTimeStr, todayStr } from '../lib/date'
 import { datedTasksForToday, dueLabel, tasksDueOn, undatedOpenTasks } from '../lib/tasks'
+import { useDragScroll } from '../lib/dragScroll'
 import { PREVIEW_PET } from '../lib/preview'
 import { EventModal } from '../components/EventModal'
 import { Guide } from '../components/Guide'
@@ -395,9 +396,10 @@ function TodayTasks({
     soon: 'bg-point-orange-soft text-point-orange-ink',
     later: 'bg-point-blue-soft text-point-blue-ink',
   } as const
+  const scroll = useDragScroll<HTMLDivElement>()
 
   return (
-    <section className={`card flex flex-col p-5 ${className}`}>
+    <section className={`card flex h-[24rem] flex-col p-5 xl:h-auto ${className}`}>
       <h2 className="card-head">
         <span className="text-point-blue-ink">
           <ClipboardIcon />
@@ -411,64 +413,82 @@ function TodayTasks({
       {tasks.length === 0 && undated.length === 0 ? (
         <Empty sprite={<PixelArt sprite={SPROUT} scale={3} />} text="할 일이 없어요. 여유로운 하루를 보내세요!" />
       ) : (
-        <div className="-mx-1.5 max-h-72 space-y-3 overflow-y-auto px-1.5">
-          {tasks.length > 0 && (
-            <div>
-              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-subtle">
-                <span className="h-1.5 w-1.5 rounded-full bg-point-blue" aria-hidden="true" />
-                기한 있음
-              </p>
-              <ul className="space-y-1">
-                {tasks.map((t) => (
-                  <li
-                    key={t.id}
-                    className={`flex min-h-11 items-center gap-3 rounded-[10px] border px-3 py-2 text-sm ${
-                      t.done ? 'border-transparent' : 'border-line bg-field'
-                    }`}
-                  >
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${t.done ? 'bg-line-strong' : 'bg-point-blue'}`} aria-hidden="true" />
-                    <span className={`min-w-0 flex-1 truncate ${t.done ? 'text-ink-subtle line-through' : ''}`}>{t.title}</span>
-                    {t.done ? (
-                      <span className="shrink-0 text-[11px] font-semibold text-ink-subtle">완료</span>
-                    ) : (
-                      (() => {
-                        const due = dueLabel(t.due_date!, today)
-                        return (
-                          <span
-                            className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${TONE[due.tone]}`}
-                          >
-                            {due.text}
-                          </span>
-                        )
-                      })()
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {undated.length > 0 && (
-            <div>
-              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-subtle">
-                <span className="h-1.5 w-1.5 rounded-full bg-point-purple" aria-hidden="true" />
-                기한 없음
-              </p>
-              <ul className="space-y-1">
-                {undated.map((t) => (
-                  <li
-                    key={t.id}
-                    className="flex min-h-10 items-center gap-3 rounded-[10px] border border-dashed border-line-strong px-3 py-2 text-sm"
-                  >
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-point-purple" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate">{t.title}</span>
-                    <span className="shrink-0 rounded-full bg-point-purple-soft px-2 py-0.5 text-[11px] font-semibold text-point-purple-ink">
-                      기한 없음
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+        // 목록 영역: 남은 높이를 채우고 넘치면 스크롤 (마우스로 끌어도 스크롤) — 내용이 카드 크기를 늘리지 않게 basis-0
+        <div className="relative -mx-1.5 min-h-[11rem] flex-1 basis-0">
+          <div
+            ref={scroll.ref}
+            {...scroll.props}
+            className={`h-full space-y-3 overflow-y-auto overscroll-contain px-1.5 select-none ${
+              scroll.more.up || scroll.more.down ? (scroll.dragging ? 'cursor-grabbing' : 'cursor-grab') : ''
+            }`}
+          >
+            {tasks.length > 0 && (
+              <div>
+                <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-subtle">
+                  <span className="h-1.5 w-1.5 rounded-full bg-point-blue" aria-hidden="true" />
+                  기한 있음
+                </p>
+                <ul className="space-y-1">
+                  {tasks.map((t) => (
+                    <li
+                      key={t.id}
+                      className={`flex min-h-11 items-center gap-3 rounded-[10px] border px-3 py-2 text-sm ${
+                        t.done ? 'border-transparent' : 'border-line bg-field'
+                      }`}
+                    >
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${t.done ? 'bg-line-strong' : 'bg-point-blue'}`} aria-hidden="true" />
+                      <span className={`min-w-0 flex-1 truncate ${t.done ? 'text-ink-subtle line-through' : ''}`}>{t.title}</span>
+                      {t.done ? (
+                        <span className="shrink-0 text-[11px] font-semibold text-ink-subtle">완료</span>
+                      ) : (
+                        (() => {
+                          const due = dueLabel(t.due_date!, today)
+                          return (
+                            <span
+                              className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${TONE[due.tone]}`}
+                            >
+                              {due.text}
+                            </span>
+                          )
+                        })()
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {undated.length > 0 && (
+              <div>
+                <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-subtle">
+                  <span className="h-1.5 w-1.5 rounded-full bg-point-purple" aria-hidden="true" />
+                  기한 없음
+                </p>
+                <ul className="space-y-1">
+                  {undated.map((t) => (
+                    <li
+                      key={t.id}
+                      className="flex min-h-10 items-center gap-3 rounded-[10px] border border-dashed border-line-strong px-3 py-2 text-sm"
+                    >
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-point-purple" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">{t.title}</span>
+                      <span className="shrink-0 rounded-full bg-point-purple-soft px-2 py-0.5 text-[11px] font-semibold text-point-purple-ink">
+                        기한 없음
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+          {/* 위 · 아래에 더 있으면 흐리게 표시 */}
+          <div
+            className={`pointer-events-none absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-surface to-transparent transition-opacity ${scroll.more.up ? 'opacity-100' : 'opacity-0'}`}
+            aria-hidden="true"
+          />
+          <div
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-surface to-transparent transition-opacity ${scroll.more.down ? 'opacity-100' : 'opacity-0'}`}
+            aria-hidden="true"
+          />
         </div>
       )}
 
