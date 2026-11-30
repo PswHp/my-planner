@@ -4,6 +4,7 @@ import { notifyDataChanged, quickAddDate } from '../lib/quickAdd'
 import { EventModal } from './EventModal'
 import { CalendarIcon, CheckIcon, PlusIcon } from './Icons'
 import { NewTaskModal } from './NewTaskModal'
+import { NotificationBell } from './NotificationBell'
 
 /**
  * 날짜 인사말 — 페이지를 열 때마다 하나를 무작위로 고릅니다.
@@ -24,7 +25,7 @@ const GREETINGS: ((d: ReactNode) => ReactNode)[] = [
 ]
 
 /**
- * 모든 페이지 위쪽에 고정되는 바 — 왼쪽: 날짜 인사말, 오른쪽: + 추가 (일정 / 할 일)
+ * 모든 페이지 위쪽에 고정되는 바 — 왼쪽: 날짜 인사말, 오른쪽: 알림 · + 추가 (일정 / 할 일)
  */
 export function TopBar() {
   const [now, setNow] = useState(() => new Date())
@@ -86,36 +87,39 @@ export function TopBar() {
             </span>
           </p>
 
-          <div ref={wrapRef} className="relative" data-tour="quick-add">
-            <button
-              type="button"
-              className="btn-primary min-h-10 rounded-full pr-4 pl-3"
-              onClick={() => setMenuOpen((o) => !o)}
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-            >
-              <PlusIcon /> 추가
-            </button>
-            {menuOpen && (
-              <div
-                role="menu"
-                aria-label="추가하기"
-                className="absolute top-full right-0 mt-2 w-48 animate-pop-in rounded-card border border-line bg-surface p-1.5 shadow-pop"
+          <div className="flex shrink-0 items-center gap-1.5">
+            <NotificationBell />
+            <div ref={wrapRef} className="relative" data-tour="quick-add">
+              <button
+                type="button"
+                className="btn-primary min-h-10 rounded-full pr-4 pl-3"
+                onClick={() => setMenuOpen((o) => !o)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
               >
-                <button type="button" role="menuitem" className={item} onClick={() => start('event')}>
-                  <span className="text-point-orange-ink">
-                    <CalendarIcon />
-                  </span>
-                  일정 추가
-                </button>
-                <button type="button" role="menuitem" className={item} onClick={() => start('task')}>
-                  <span className="text-point-blue-ink">
-                    <CheckIcon />
-                  </span>
-                  할 일 추가
-                </button>
-              </div>
-            )}
+                <PlusIcon /> 추가
+              </button>
+              {menuOpen && (
+                <div
+                  role="menu"
+                  aria-label="추가하기"
+                  className="absolute top-full right-0 mt-2 w-48 animate-pop-in rounded-card border border-line bg-surface p-1.5 shadow-pop"
+                >
+                  <button type="button" role="menuitem" className={item} onClick={() => start('event')}>
+                    <span className="text-point-orange-ink">
+                      <CalendarIcon />
+                    </span>
+                    일정 추가
+                  </button>
+                  <button type="button" role="menuitem" className={item} onClick={() => start('task')}>
+                    <span className="text-point-blue-ink">
+                      <CheckIcon />
+                    </span>
+                    할 일 추가
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
