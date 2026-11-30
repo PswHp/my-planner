@@ -59,6 +59,12 @@ describe('액세서리 도감', () => {
       SR: { owned: 0, total: 0 },
       SSR: { owned: 0, total: 0 },
     })
+    assert.deepEqual((res.body as { bySlot: unknown }).bySlot, {
+      neck: { owned: 0, total: 3 },
+      chest: { owned: 0, total: 3 },
+      face: { owned: 0, total: 3 },
+      head: { owned: 0, total: 1 },
+    })
   })
 
   test('보상으로 받은 액세서리가 이름 · 등급 · 받은 시각과 함께 나옴', async () => {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { canWear, findAccessoryInfo, SLOT_LABEL, SLOTS, sortOutfit, type Slot } from '../lib/accessories'
+import { canWear, findAccessoryInfo, SLOT_DISPLAY, SLOT_LABEL, sortOutfit, type Slot } from '../lib/accessories'
 import { ANIMALS, findAnimal, type Animal } from '../lib/animals'
 import { api, type AccessoryCollection, type Rarity } from '../lib/api'
 import { Modal } from './Modal'
@@ -150,6 +150,7 @@ function AccessoriesTab({ animal, outfit, onOutfitsChange }: { animal: string; o
   const [data, setData] = useState<AccessoryCollection | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState<string | null>(null)
+  const [category, setCategory] = useState<'all' | Slot>('all')
   const animalName = findAnimal(animal).name
 
   useEffect(() => {
@@ -185,7 +186,7 @@ function AccessoriesTab({ animal, outfit, onOutfitsChange }: { animal: string; o
       <div className="flex items-center gap-3 rounded-card bg-gradient-to-b from-sky to-sky-end p-3">
         <AnimalArt animal={animal} outfit={outfit} height={120} label={animalName} />
         <ul className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 sm:grid-cols-2" aria-label={`${animalName}의 착용 상태`}>
-          {[...SLOTS].reverse().map((slot) => {
+          {SLOT_DISPLAY.map((slot) => {
             const id = wornBySlot.get(slot)
             const info = id ? findAccessoryInfo(id) : undefined
             return (
@@ -243,17 +244,44 @@ function AccessoriesTab({ animal, outfit, onOutfitsChange }: { animal: string; o
         </p>
       )}
 
-      {RARITIES.map((rarity) => {
-        const owned = data.owned.filter((a) => a.rarity === rarity)
-        const { total } = data.byRarity[rarity]
+      {/* 부위 카테고리 */}
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="부위">
+        {(['all', ...SLOT_DISPLAY] as const).map((key) => {
+          const count = key === 'all' ? { owned: data.owned.length, total: data.total } : data.bySlot[key]
+          const active = category === key
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setCategory(key)}
+              className={`flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition ${
+                active ? 'bg-brand text-on-brand shadow-card' : 'bg-surface-muted text-ink-muted hover:bg-surface-hover hover:text-ink'
+              }`}
+            >
+              {key === 'all' ? '전체' : SLOT_LABEL[key]}
+              <span className={`tabular-nums ${active ? 'opacity-80' : 'text-ink-subtle'}`}>
+                {count.owned}/{count.total}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      {(category === 'all' ? SLOT_DISPLAY : [category]).map((slot) => {
+        const owned = data.owned.filter((a) => a.slot === slot)
+        const { total } = data.bySlot[slot]
         if (total === 0) return null
+        const wornInfo = wornBySlot.get(slot) ? findAccessoryInfo(wornBySlot.get(slot)!) : undefined
         return (
-          <section key={rarity}>
+          <section key={slot} aria-label={`${SLOT_LABEL[slot]} 액세서리`}>
             <div className="mb-2 flex items-center gap-2">
-              <RarityBadge rarity={rarity} />
-              <span className="text-xs text-ink-subtle">
+              <h3 className="text-sm font-bold">{SLOT_LABEL[slot]}</h3>
+              <span className="text-xs text-ink-subtle tabular-nums">
                 {owned.length} / {total}
               </span>
+              {wornInfo && <span className="ml-auto text-[11px] font-semibold text-brand-ink">착용 중 · {wornInfo.name}</span>}
             </div>
             <ul className="grid grid-cols-4 gap-2 sm:grid-cols-5">
               {owned.map((a) => {
@@ -279,7 +307,7 @@ function AccessoriesTab({ animal, outfit, onOutfitsChange }: { animal: string; o
                       )}
                       <AccessoryIcon id={a.id} size={44} label={a.name} />
                       <span className="text-[11px] leading-tight font-semibold">{a.name}</span>
-                      <span className="text-[10px] text-ink-subtle">{SLOT_LABEL[a.slot]}</span>
+                      <RarityBadge rarity={a.rarity} small />
                     </button>
                   </li>
                 )

@@ -69,6 +69,7 @@ export interface AccessoryCollection {
   }[]
   total: number
   byRarity: Record<Rarity, { owned: number; total: number }>
+  bySlot: Record<'neck' | 'chest' | 'face' | 'head', { owned: number; total: number }>
 }
 
 /** POST /api/rewards/daily 결과 (서버가 결정) */

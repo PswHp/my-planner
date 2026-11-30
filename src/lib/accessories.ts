@@ -12,6 +12,9 @@ export type Slot = 'neck' | 'chest' | 'face' | 'head'
 export const SLOTS: Slot[] = ['neck', 'chest', 'face', 'head']
 export const SLOT_LABEL: Record<Slot, string> = { head: '머리', face: '얼굴', neck: '목', chest: '가슴' }
 
+/** 화면에 보여주는 부위 순서 (위에서 아래로) */
+export const SLOT_DISPLAY: Slot[] = ['head', 'face', 'neck', 'chest']
+
 export interface AccessoryInfo {
   id: string
   name: string
