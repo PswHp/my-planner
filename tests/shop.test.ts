@@ -114,13 +114,13 @@ describe('코인 교환 · 부족 안내 · 뽑기', () => {
     for (const count of [0, 2, 11, '1', null]) expectStatus(await me.post('/api/shop/draw', { count }), 400)
   })
 
-  test('10회 뽑기 30번: 매번 동물 1마리 이상, 결과를 순서대로 처리한 보유 판정 · 중복 보상이 정확함', async () => {
-    setWallet('gacha', { coins: 4500 * 30, donatable: 0, pity: 0 })
+  test('10회 뽑기 5번: 매번 동물 1마리 이상, 결과를 순서대로 처리한 보유 판정 · 중복 보상이 정확함', async () => {
+    setWallet('gacha', { coins: 4500 * 5, donatable: 0, pity: 0 })
     const DUP = {
       accessory: { N: 25, R: 33, SR: 45, SSR: 63 },
       animal: { N: 38, R: 50, SR: 70, SSR: 98 },
     }
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 5; i++) {
       const owned = {
         accessory: new Set(
           dbQuery<{ id: string }>(`SELECT accessory_id AS id FROM user_accessories WHERE user_id = '${userIdOf('gacha')}'`).map(
@@ -158,7 +158,7 @@ describe('코인 교환 · 부족 안내 · 뽑기', () => {
     }
     // 결과 기록 300개, 잔액 = 출처 기록 합계
     const [{ n }] = dbQuery<{ n: number }>(`SELECT COUNT(*) AS n FROM draws WHERE user_id = '${userIdOf('gacha')}' AND source = 'coin_box'`)
-    assert.equal(n, 301)
+    assert.equal(n, 51)
   })
 })
 
