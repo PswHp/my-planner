@@ -1,5 +1,5 @@
 import { addDays, addMonths, eachDayOfInterval, endOfMonth, endOfWeek, isSameMonth, startOfMonth, startOfWeek } from 'date-fns'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { DayBlocks, DayTasks } from '../components/CalendarDayPanels'
 import { EventModal } from '../components/EventModal'
 import { useDataChanged, useQuickAddDate } from '../lib/quickAdd'
@@ -72,6 +72,23 @@ export default function CalendarPage() {
   // 기한 없는 미완료 할 일 — 오늘을 보고 있을 때만 함께 표시
   const undatedTasks = useMemo(() => (selected === today ? undatedOpenTasks(tasks) : []), [tasks, selected, today])
 
+  // 달력을 좌우로 밀면 이전 · 다음 달로 (세로 스크롤과 구분하려고 가로 이동이 충분히 클 때만)
+  const swipeFrom = useRef<{ x: number; y: number } | null>(null)
+  const onSwipeStart = (e: TouchEvent) => {
+    const t = e.touches[0]
+    swipeFrom.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
+  }
+  const onSwipeEnd = (e: TouchEvent) => {
+    const from = swipeFrom.current
+    swipeFrom.current = null
+    if (!from) return
+    const t = e.changedTouches[0]
+    const dx = t.clientX - from.x
+    const dy = t.clientY - from.y
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    setMonth((m) => addMonths(m, dx < 0 ? 1 : -1))
+  }
+
   const openNew = (date: string) =>
     setEditing({
       title: '',
@@ -119,6 +136,19 @@ export default function CalendarPage() {
             <ChevronRight />
           </button>
         </div>
+        {/* 다른 달을 보고 있을 때만 — 한 번에 오늘로 돌아오기 */}
+        {!isSameMonth(month, new Date()) && (
+          <button
+            type="button"
+            className="min-h-9 animate-fade-in cursor-pointer rounded-full bg-brand-soft px-3.5 text-xs font-semibold text-brand-ink transition hover:bg-brand hover:text-on-brand"
+            onClick={() => {
+              setMonth(startOfMonth(new Date()))
+              setSelected(todayStr())
+            }}
+          >
+            오늘
+          </button>
+        )}
       </div>
       {pickingMonth && (
         <MonthPickerDialog
@@ -135,7 +165,7 @@ export default function CalendarPage() {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
         {/* 월간 그리드 */}
-        <div className="card self-start overflow-hidden">
+        <div className="card self-start overflow-hidden touch-pan-y" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
           <div className="grid grid-cols-7 border-b border-line bg-surface-muted text-center text-xs font-semibold text-ink-muted">
             {WEEKDAYS.map((w, i) => (
               <div key={w} className={`py-2.5 ${i === 0 ? 'text-danger' : i === 6 ? 'text-c-blue' : ''}`}>
