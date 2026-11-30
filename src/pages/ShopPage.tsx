@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { PageHeader } from '../components/Layout'
 import { PixelArt } from '../components/Pixel'
@@ -8,6 +8,7 @@ import { diamondsFor } from '../lib/shop'
 import { balancePatch, DiamondIcon, type Patch } from './shop/shared'
 import { DailyBoxButton } from './shop/DailyBox'
 import { GachaPanel } from './shop/Gacha'
+import { FishingDraw } from './shop/FishingDraw'
 import { ResultsModal } from './shop/Results'
 import { ExchangePanel } from './shop/Exchange'
 import { ChargePanel } from './shop/Charge'
@@ -24,12 +25,22 @@ const TABS: [Tab, string][] = [
   ['charge', '다이아 충전'],
 ]
 
+type Results = { title: string; items: DrawResult[]; dupCoins: number }
+
 export default function ShopPage({ user, onUserPatch }: { user: Me; onUserPatch: Patch }) {
   const [params, setParams] = useSearchParams()
   const tab = (TABS.some(([t]) => t === params.get('tab')) ? params.get('tab') : 'gacha') as Tab
   const go = (t: Tab, extra: Record<string, string> = {}) => setParams({ tab: t, ...extra }, { replace: true })
-  const [shown, setShown] = useState<{ title: string; items: DrawResult[]; dupCoins: number } | null>(null)
+  const [shown, setShown] = useState<Results | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  // 코인 뽑기는 낚시 연출(FishingDraw)을 먼저 보여준 뒤 결과 요약으로
+  const [fishing, setFishing] = useState<Results | null>(null)
+  const finishFishing = useCallback(() => {
+    setFishing((f) => {
+      if (f) setShown(f)
+      return null
+    })
+  }, [])
 
   const applyBalance = (b: Balance, newAnimals: string[] = []) =>
     onUserPatch({ ...balancePatch(b), animals: [...new Set([...user.animals, ...newAnimals])] })
@@ -101,16 +112,19 @@ export default function ShopPage({ user, onUserPatch }: { user: Me; onUserPatch:
       {tab === 'gacha' && (
         <GachaPanel
           user={user}
-          onResult={(title, out, newAnimals) => {
+          onResult={(title, out, newAnimals, withFishing) => {
             setNotice(null)
             applyBalance(out.balance, newAnimals)
-            setShown({ title, items: out.results, dupCoins: out.dupCoins })
+            const result = { title, items: out.results, dupCoins: out.dupCoins }
+            if (withFishing) setFishing(result)
+            else setShown(result)
           }}
           onShortfall={(short) => go('exchange', { need: String(diamondsFor(short)), short: String(short), back: 'gacha' })}
         />
       )}
       {tab === 'charge' && <ChargePanel onDiamonds={(d) => onUserPatch({ diamonds: d })} />}
 
+      {fishing && <FishingDraw title={fishing.title} items={fishing.items} onDone={finishFishing} />}
       {shown && <ResultsModal {...shown} onClose={() => setShown(null)} />}
     </div>
   )

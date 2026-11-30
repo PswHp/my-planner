@@ -26,7 +26,7 @@ export function GachaPanel({
   onShortfall,
 }: {
   user: Me
-  onResult: (title: string, out: DrawOutcome, newAnimals: string[]) => void
+  onResult: (title: string, out: DrawOutcome, newAnimals: string[], fishing?: boolean) => void
   onShortfall: (shortfall: number) => void
 }) {
   const [busy, setBusy] = useState<1 | 10 | null>(null)
@@ -44,7 +44,7 @@ export function GachaPanel({
     try {
       const out = await api.post<DrawOutcome>('/shop/draw', { count })
       const newAnimals = out.results.filter((r) => r.kind === 'animal' && !r.duplicate).map((r) => r.id)
-      onResult(count === 1 ? '코인 상자 1회' : '코인 상자 10회', out, newAnimals)
+      onResult(count === 1 ? '코인 상자 1회' : '코인 상자 10회', out, newAnimals, true)
     } catch (e) {
       if (e instanceof ApiError && e.status === 409 && typeof e.data.shortfall === 'number') setLack({ count, shortfall: e.data.shortfall })
       else setError((e as Error).message)

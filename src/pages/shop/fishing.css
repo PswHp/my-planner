@@ -1,0 +1,350 @@
+/* 낚시 뽑기 연출 (FishingDraw.tsx) — 상점 페이지 코드와 함께 필요할 때만 받음 */
+.fish-pan {
+  transition: transform 2.5s cubic-bezier(0.45, 0, 0.25, 1);
+}
+.fish-shake {
+  animation: fish-shake 0.18s linear infinite;
+}
+.fish-float-bob {
+  animation: fish-bob 1.6s ease-in-out infinite;
+}
+.fish-float-nibble {
+  animation: fish-nibble 1.8s ease-in-out forwards;
+}
+.fish-float-plunge {
+  animation: fish-plunge 0.3s ease-in forwards;
+}
+.fish-ripple {
+  animation: fish-ripple 2s ease-out infinite;
+}
+.fish-splash {
+  animation: fish-splash 0.5s ease-out forwards;
+}
+.fish-drop {
+  animation: fish-drop 0.5s ease-out forwards;
+}
+.fish-line-taut {
+  animation: fish-buzz 0.12s linear infinite;
+}
+.fish-light-pool {
+  background: radial-gradient(closest-side, var(--light), transparent);
+  animation: fish-fade-in 0.5s ease-out both;
+}
+.fish-light-beam {
+  background: linear-gradient(to top, var(--light), transparent);
+  filter: blur(6px);
+  transform-origin: bottom;
+  animation:
+    fish-beam 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    fish-flicker 0.8s ease-in-out 0.9s infinite;
+}
+.fish-light-beam-strong {
+  filter: blur(4px) drop-shadow(0 0 18px var(--light));
+}
+.fish-gold-spark {
+  animation: fish-spark 1s ease-out infinite;
+}
+.fish-hop {
+  animation: fish-hop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.fish-bang {
+  text-shadow: 0 0 12px rgb(255 214 107 / 0.9);
+  animation: fish-bang 0.4s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+}
+.fish-gold-flash {
+  background: radial-gradient(circle at 70% 60%, rgb(255 222 120 / 0.95), rgb(255 200 80 / 0.35) 45%, transparent 75%);
+  animation: fish-flash 1.4s ease-out forwards;
+}
+.fish-pack-fly {
+  animation: fish-pack-fly 1s cubic-bezier(0.3, 0.7, 0.4, 1) forwards;
+}
+.fish-pack-fly .fish-pack {
+  translate: -50% -50%;
+}
+.fish-pack {
+  border: 3px solid #2d6b58;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #b4f0d8, #74d2b1 55%, #4fb593);
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.3),
+    0 0 34px 8px var(--glow);
+}
+.fish-pack-top {
+  background: repeating-linear-gradient(90deg, #e2fff3 0 8px, #c3f4e1 8px 16px);
+  border-bottom: 2px dashed #2d6b58;
+}
+.fish-pack-tear {
+  animation: fish-tear 0.5s ease-in forwards;
+}
+.fish-pack-moon {
+  background: radial-gradient(circle at 38% 36%, #fffdf0, #ffe9a6 60%, #f0cd78);
+  box-shadow: 0 0 14px rgb(255 240 190 / 0.9);
+}
+.fish-pack-in {
+  animation:
+    fish-pack-in 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both,
+    fish-bob 2s ease-in-out 0.5s infinite;
+}
+.fish-pack-open {
+  animation: fish-pack-open 0.75s ease-in forwards;
+}
+.fish-open-flash {
+  background: radial-gradient(circle, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0) 70%);
+  animation: fish-flash 0.75s ease-in forwards;
+}
+.fish-hint {
+  animation: fish-twinkle 1.6s ease-in-out infinite;
+}
+.fish-card-in {
+  animation: fish-card-in 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.fish-card-leave-right {
+  animation: fish-leave-right 0.23s ease-in forwards;
+}
+.fish-card-leave-left {
+  animation: fish-leave-left 0.23s ease-in forwards;
+}
+.fish-card-n {
+  border-color: var(--color-line-strong);
+}
+.fish-card-r {
+  border-color: #7fb4ff;
+  box-shadow: 0 0 28px rgb(127 180 255 / 0.6);
+}
+.fish-card-sr {
+  border-color: #c39bff;
+  box-shadow: 0 0 34px rgb(195 155 255 / 0.7);
+}
+.fish-card-ssr {
+  border-color: #ffc94a;
+  box-shadow:
+    0 0 44px rgb(255 214 107 / 0.85),
+    0 0 90px rgb(255 214 107 / 0.35);
+}
+.fish-card-shine {
+  background: linear-gradient(115deg, transparent 35%, rgb(255 236 170 / 0.55) 50%, transparent 65%);
+  background-size: 250% 100%;
+  animation: fish-shine 2.2s ease-in-out infinite;
+}
+.fish-card-aura {
+  background: radial-gradient(circle, var(--light), transparent 55%);
+  opacity: 0.45;
+  animation: fish-fade-in 0.5s ease-out both;
+}
+
+@keyframes fish-twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes fish-shake {
+  25% {
+    translate: -2px 1px;
+  }
+  75% {
+    translate: 2px -1px;
+  }
+}
+@keyframes fish-bob {
+  50% {
+    transform: translateY(-12%);
+  }
+}
+@keyframes fish-nibble {
+  0%,
+  30%,
+  42%,
+  58%,
+  70%,
+  100% {
+    transform: translateY(0);
+  }
+  36% {
+    transform: translateY(45%);
+  }
+  64% {
+    transform: translateY(60%);
+  }
+}
+@keyframes fish-plunge {
+  to {
+    transform: translateY(160%);
+    opacity: 0;
+  }
+}
+@keyframes fish-ripple {
+  from {
+    transform: scale(0.3);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes fish-splash {
+  from {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+@keyframes fish-drop {
+  50% {
+    transform: translate(var(--dx), -38px);
+    opacity: 1;
+  }
+  to {
+    transform: translate(calc(var(--dx) * 1.5), -6px);
+    opacity: 0;
+  }
+}
+@keyframes fish-buzz {
+  50% {
+    transform: translateY(0.4px);
+  }
+}
+@keyframes fish-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fish-beam {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+@keyframes fish-flicker {
+  50% {
+    opacity: 0.7;
+  }
+}
+@keyframes fish-spark {
+  from {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-160px) scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes fish-hop {
+  40% {
+    transform: translateY(-7%);
+  }
+}
+@keyframes fish-bang {
+  from {
+    transform: scale(0) rotate(-20deg);
+  }
+}
+@keyframes fish-flash {
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fish-pack-in {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes fish-tear {
+  to {
+    transform: translate(40%, -160%) rotate(25deg);
+    opacity: 0;
+  }
+}
+@keyframes fish-pack-open {
+  0%,
+  60% {
+    transform: rotate(0);
+  }
+  10%,
+  30%,
+  50% {
+    transform: rotate(-4deg);
+  }
+  20%,
+  40% {
+    transform: rotate(4deg);
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+@keyframes fish-card-in {
+  from {
+    transform: perspective(800px) rotateY(90deg) scale(0.8);
+    opacity: 0;
+  }
+}
+@keyframes fish-leave-right {
+  to {
+    transform: translateX(140%) rotate(18deg);
+    opacity: 0;
+  }
+}
+@keyframes fish-leave-left {
+  to {
+    transform: translateX(-140%) rotate(-18deg);
+    opacity: 0;
+  }
+}
+@keyframes fish-shine {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+/* 배경 그림 버전 */
+.fish-frame {
+  border: 4px solid #2b3560;
+  box-shadow:
+    0 0 0 2px rgb(255 240 190 / 0.18),
+    0 24px 60px -12px rgb(0 0 0 / 0.6);
+}
+.fish-moon-glow {
+  background: radial-gradient(closest-side, rgb(255 240 190 / 0.35), transparent);
+  animation: fish-breathe 3.2s ease-in-out infinite;
+}
+@keyframes fish-breathe {
+  50% {
+    opacity: 0.4;
+    transform: scale(0.92);
+  }
+}
+@keyframes fish-pack-fly {
+  from {
+    left: var(--fx);
+    top: var(--fy);
+    transform: scale(0.3) rotate(-30deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    left: var(--mx);
+    top: var(--my);
+    transform: scale(1) rotate(200deg);
+  }
+  to {
+    left: var(--tx);
+    top: var(--ty);
+    transform: scale(1.4) rotate(360deg);
+  }
+}
