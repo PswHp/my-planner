@@ -4,47 +4,29 @@
  * 2) 개발용 사용자 + 로그인 세션을 넣음 (Google 로그인 없이 접속)
  * 3) API 서버(wrangler pages dev, 8788)와 화면(Vite, 5173)을 함께 실행
  *    Vite 프록시가 /api 요청에 개발용 세션 쿠키를 붙여 주므로 바로 로그인된 상태가 됩니다.
+ *    로그아웃한 뒤에는 '로그인' 버튼을 누르면 Google 대신 개발용 계정으로 다시 로그인됩니다.
  * 운영 · 미리보기 DB와 테스트 DB(.wrangler/test-state)는 건드리지 않습니다. 종료는 Ctrl+C.
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { DEV_TOKEN, ROOT, seedDevSession, STATE, WRANGLER, wrangler } from './dev-session.ts'
 
-const ROOT = join(import.meta.dirname, '..')
-const STATE = join(ROOT, '.wrangler', 'state')
-const WRANGLER = join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js')
 const VITE = join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js')
 const APP_URL = 'http://localhost:5173'
 
-const DEV_USER = { id: 'dev-user', email: 'dev@local.test', name: '개발자' }
-const DEV_TOKEN = 'dev-local-session-token'
-
-const sha256 = (s: string) => createHash('sha256').update(s).digest('hex')
-const q = (s: string) => `'${s.replace(/'/g, "''")}'`
-
-function wrangler(args: string[]) {
-  const r = spawnSync(process.execPath, [WRANGLER, ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, CI: '1' } })
-  if (r.status !== 0) {
-    console.error(r.stdout, r.stderr)
-    process.exit(1)
-  }
+function must(result: { ok: boolean; output: string }) {
+  if (result.ok) return
+  console.error(result.output)
+  process.exit(1)
 }
 
 console.log('· 로컬 DB 마이그레이션 적용 중...')
 mkdirSync(join(ROOT, 'dist'), { recursive: true }) // 화면은 Vite가 제공하므로 빌드 결과는 필요 없음
-wrangler(['d1', 'migrations', 'apply', 'planner-db', '--local', '--persist-to', STATE])
+must(wrangler(['d1', 'migrations', 'apply', 'planner-db', '--local', '--persist-to', STATE]))
 
 console.log('· 개발용 사용자 준비 중...')
-const seedFile = join(ROOT, '.wrangler', 'dev-seed.sql')
-writeFileSync(
-  seedFile,
-  [
-    `INSERT OR IGNORE INTO users (id, email, name) VALUES (${q(DEV_USER.id)}, ${q(DEV_USER.email)}, ${q(DEV_USER.name)});`,
-    `INSERT OR REPLACE INTO sessions (id, user_id, expires_at) VALUES (${q(sha256(DEV_TOKEN))}, ${q(DEV_USER.id)}, ${Date.now() + 30 * 86400_000});`,
-  ].join('\n'),
-)
-wrangler(['d1', 'execute', 'planner-db', '--local', '--persist-to', STATE, '--file', seedFile])
+must(seedDevSession())
 
 const children: ChildProcess[] = []
 const run = (name: string, args: string[], env: NodeJS.ProcessEnv = {}) => {
