@@ -17,8 +17,8 @@ function pngSize(file: string) {
 describe('동물 목록', () => {
   test('화면과 서버의 id · 등급 · 순서 · 기본 동물이 같음', () => {
     assert.deepEqual(
-      ANIMALS.map(({ id, rarity }) => ({ id, rarity })),
-      SERVER_ANIMALS,
+      ANIMALS.map(({ id, rarity, starter }) => ({ id, rarity, starter })),
+      SERVER_ANIMALS.map(({ id, rarity, starter }) => ({ id, rarity, starter })),
     )
     assert.equal(DEFAULT_ANIMAL, SERVER_DEFAULT)
     assert.equal(new Set(ANIMALS.map((a) => a.id)).size, ANIMALS.length, 'id 중복')
@@ -35,21 +35,21 @@ describe('동물 목록', () => {
   test('모르는 id는 기본 동물로', () => {
     assert.equal(findAnimal('dragon').id, DEFAULT_ANIMAL)
     assert.equal(findAnimal(undefined).id, DEFAULT_ANIMAL)
-    assert.equal(findAnimal('fox').id, DEFAULT_ANIMAL) // 출시 목록에서 빠진 동물
+    assert.equal(findAnimal('tiger').id, DEFAULT_ANIMAL)
+    assert.equal(findAnimal('fox').name, '여우')
     assert.equal(findAnimal('moon_cat').name, '달빛 고양이')
   })
 
-  test('가진 동물: N등급 4마리는 기본 + 얻은 기록 (목록에서 빠진 동물은 제외)', () => {
+  test('가진 동물: 기본 4마리 + 얻은 기록 (여우 · 햄스터 · 펭귄은 N등급이지만 기본이 아님, 목록에 없는 동물은 제외)', () => {
     assert.deepEqual(ownedAnimalIds([]), ['cat', 'dog', 'rabbit', 'bear'])
-    assert.deepEqual(ownedAnimalIds([{ animal_id: 'moon_cat' }, { animal_id: 'fox' }, { animal_id: 'cream_cat' }]), [
-      'cat',
-      'dog',
-      'rabbit',
-      'bear',
-      'cream_cat',
-      'moon_cat',
-    ])
-    for (const a of SERVER_ANIMALS) assert.equal(isStarter(a.id), a.rarity === 'N')
-    assert.equal(isStarter('fox'), false)
+    assert.deepEqual(
+      ownedAnimalIds([{ animal_id: 'moon_cat' }, { animal_id: 'fox' }, { animal_id: 'tiger' }, { animal_id: 'cream_cat' }]),
+      ['cat', 'dog', 'rabbit', 'bear', 'fox', 'cream_cat', 'moon_cat'],
+    )
+    assert.deepEqual(
+      SERVER_ANIMALS.filter((a) => isStarter(a.id)).map((a) => a.id),
+      ['cat', 'dog', 'rabbit', 'bear'],
+    )
+    for (const id of ['fox', 'hamster', 'penguin']) assert.equal(isStarter(id), false)
   })
 })

@@ -27,7 +27,7 @@ const seq = (...values: number[]) => {
 }
 
 describe('출시 목록 · 확률표', () => {
-  test('액세서리 12종 + 이벤트 조끼, 동물 10종 (등급별 출시 목록과 같음)', () => {
+  test('액세서리 12종 + 이벤트 조끼, 동물 13종 (N 7 · R 2 · SR 2 · SSR 2)', () => {
     const byRarity = (list: { rarity: string; pool?: boolean }[], r: string) =>
       list.filter((x) => x.rarity === r && x.pool !== false).length
     assert.deepEqual(
@@ -36,7 +36,12 @@ describe('출시 목록 · 확률표', () => {
     )
     assert.deepEqual(
       ['N', 'R', 'SR', 'SSR'].map((r) => byRarity(ANIMALS, r)),
-      [4, 2, 2, 2],
+      [7, 2, 2, 2],
+    )
+    assert.deepEqual(
+      poolOf('animal', 'N'),
+      ['cat', 'dog', 'rabbit', 'bear', 'fox', 'hamster', 'penguin'],
+      '뽑기에는 기본 동물도 같은 확률로 포함',
     )
     assert.deepEqual(
       ACCESSORIES.filter((a) => !a.pool).map((a) => [a.id, a.slot]),

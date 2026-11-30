@@ -27,11 +27,21 @@ describe('대표 동물', () => {
   })
 
   test('목록에 없거나 형식이 틀리면 400, 값은 그대로', async () => {
-    // dragon: 목록에 없음 · cream_cat: 아직 없는 R등급 · fox: 출시 목록에서 빠진 동물
+    // dragon: 목록에 없음 · cream_cat: 아직 없는 R등급 · fox: N등급이지만 기본 제공이 아니고 아직 없음
     for (const animal of ['dragon', 'cream_cat', 'fox', '', 'DOG', 3, null, undefined]) {
       expectStatus(await me.patch('/api/me', { animal }), 400)
     }
     assert.equal(await animalOf(), 'dog')
+  })
+
+  test('여우 · 햄스터 · 펭귄은 처음엔 없고, 얻으면 가진 동물에 들어가고 고를 수 있음', async () => {
+    let info = await me.get('/api/me')
+    assert.deepEqual(info.body.animals, ['cat', 'dog', 'rabbit', 'bear'])
+    dbQuery(`INSERT INTO user_animals (user_id, animal_id) VALUES ('${userIdOf('animals')}', 'fox')`)
+    info = await me.get('/api/me')
+    assert.deepEqual(info.body.animals, ['cat', 'dog', 'rabbit', 'bear', 'fox'])
+    expectStatus(await me.patch('/api/me', { animal: 'fox' }), 200)
+    expectStatus(await me.patch('/api/me', { animal: 'dog' }), 200)
   })
 
   test('Origin 없이 바꾸기 요청하면 403 (CSRF)', async () => {
@@ -84,11 +94,12 @@ describe('액세서리 도감', () => {
     assert.equal(body.byRarity[got.rarity].owned, 1)
   })
 
+  // intruder는 다른 테스트 파일이 로그아웃시키므로, 로그아웃되지 않는 bystander로 확인
   test('도감은 내 것만 (다른 사용자의 DB 기록과 같음)', async () => {
-    const res = await intruder.get('/api/accessories')
+    const res = await client('bystander').get('/api/accessories')
     expectStatus(res, 200)
     const rows = dbQuery<{ accessory_id: string }>(
-      `SELECT accessory_id FROM user_accessories WHERE user_id = '${userIdOf('intruder')}' ORDER BY acquired_at`,
+      `SELECT accessory_id FROM user_accessories WHERE user_id = '${userIdOf('bystander')}' ORDER BY acquired_at`,
     )
     assert.deepEqual(
       (res.body as { owned: { id: string }[] }).owned.map((a) => a.id),
