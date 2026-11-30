@@ -96,7 +96,7 @@ export default function TasksPage() {
   const openCount = tasks.filter((t) => !t.done).length
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title="할 일" description={openCount > 0 ? `남은 할 일 ${openCount}개` : '모든 할 일을 끝냈어요'} />
 
       <QuickAdd onAdded={load} />
