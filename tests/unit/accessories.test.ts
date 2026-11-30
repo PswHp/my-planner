@@ -1,17 +1,14 @@
 /** 액세서리 목록: 화면(src/lib/accessories.ts)과 서버(functions/_lib/rewards.ts)가 같은지 + 그림 파일 + 겹치는 순서 */
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, test } from 'node:test'
+import { webpSize } from './webpSize.ts'
 import { ACCESSORIES, canWear, SLOTS, sortOutfit } from '../../src/lib/accessories.ts'
 import { ANIMAL_IMAGE_HEIGHT, ANIMALS } from '../../src/lib/animals.ts'
 import { ACCESSORIES as SERVER, canWear as serverCanWear, SLOTS as SERVER_SLOTS } from '../../functions/_lib/rewards.ts'
 
 const ROOT = join(import.meta.dirname, '..', '..')
-const pngSize = (file: string) => {
-  const b = readFileSync(file)
-  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }
-}
 
 describe('액세서리 목록', () => {
   test('화면과 서버의 id · 이름 · 등급 · 부위 · 전용 동물 · 순서가 같음', () => {
@@ -30,13 +27,13 @@ describe('액세서리 목록', () => {
 
   test('겹치는 그림은 동물과 같은 크기, 아이콘은 96×96', () => {
     const animal = { w: ANIMALS[0].w, h: ANIMAL_IMAGE_HEIGHT }
-    for (const a of ANIMALS) assert.deepEqual(pngSize(join(ROOT, 'public', 'animals', `${a.id}.png`)), animal, a.id)
+    for (const a of ANIMALS) assert.deepEqual(webpSize(join(ROOT, 'public', 'animals', `${a.id}.webp`)), animal, a.id)
     for (const a of ACCESSORIES) {
-      const overlay = join(ROOT, 'public', 'accessories', `${a.id}.png`)
-      const icon = join(ROOT, 'public', 'accessories', 'icons', `${a.id}.png`)
+      const overlay = join(ROOT, 'public', 'accessories', `${a.id}.webp`)
+      const icon = join(ROOT, 'public', 'accessories', 'icons', `${a.id}.webp`)
       assert.ok(existsSync(overlay) && existsSync(icon), `${a.id} 그림 없음`)
-      assert.deepEqual(pngSize(overlay), animal, `${a.id} 겹침 그림`)
-      assert.deepEqual(pngSize(icon), { w: 96, h: 96 }, `${a.id} 아이콘`)
+      assert.deepEqual(webpSize(overlay), animal, `${a.id} 겹침 그림`)
+      assert.deepEqual(webpSize(icon), { w: 96, h: 96 }, `${a.id} 아이콘`)
     }
   })
 
@@ -75,7 +72,7 @@ describe('상점 화면 값 = 서버 값', () => {
   })
 
   test('임시 그림 표시가 있는 아이템도 그림 파일은 있음 (뽑기 결과 · 보유 목록 · SSR 선택에 쓰임)', () => {
-    for (const a of ANIMALS) assert.ok(existsSync(join(ROOT, 'public', 'animals', `${a.id}.png`)), a.id)
-    for (const a of ACCESSORIES) assert.ok(existsSync(join(ROOT, 'public', 'accessories', 'icons', `${a.id}.png`)), a.id)
+    for (const a of ANIMALS) assert.ok(existsSync(join(ROOT, 'public', 'animals', `${a.id}.webp`)), a.id)
+    for (const a of ACCESSORIES) assert.ok(existsSync(join(ROOT, 'public', 'accessories', 'icons', `${a.id}.webp`)), a.id)
   })
 })

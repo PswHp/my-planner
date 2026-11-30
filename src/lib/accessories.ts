@@ -3,8 +3,8 @@ import type { Rarity } from './api'
 /**
  * 액세서리 목록 (화면용) — 서버 목록은 functions/_lib/rewards.ts (단위 테스트가 두 목록이 같은지 확인)
  * 그림:
- *  - public/accessories/<id>.png       동물 그림과 같은 영역 · 크기(208×256)의 투명 캔버스에 착용 위치대로 그린 것 → 동물 위에 그대로 겹침
- *  - public/accessories/icons/<id>.png 아이템만 잘라 96×96 정사각에 맞춘 것 (목록 · 보상 화면용)
+ *  - public/accessories/<id>.webp      동물 그림과 같은 영역 · 크기(208×256)의 투명 캔버스에 착용 위치대로 그린 것 → 동물 위에 그대로 겹침
+ *  - public/accessories/icons/<id>.webp 아이템만 잘라 96×96 정사각에 맞춘 것 (목록 · 보상 화면용)
  */
 export type Slot = 'body' | 'neck' | 'chest' | 'face' | 'head'
 

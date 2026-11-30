@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { api, type Me, type User } from '../lib/api'
 import { SITE } from '../lib/site'
@@ -134,7 +134,10 @@ export function Layout({ user, onLogout }: { user: Me; onLogout: () => void }) {
         {/* 상단 고정 바: 오늘 날짜 + 추가(일정 / 할 일) */}
         <TopBar />
         <div className="mx-auto w-full max-w-6xl">
-          <Outlet />
+          {/* 페이지 코드는 들어갈 때 받으므로(App.tsx lazy) 그동안 메뉴 · 상단 바는 그대로 두고 본문만 대기 표시 */}
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
 
@@ -489,4 +492,9 @@ export function PageHeader({ title, description, children }: { title: string; de
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   )
+}
+
+/** 페이지 코드를 받는 동안 본문 자리에 보이는 표시 (보통 순간적) */
+export function PageLoading() {
+  return <div className="grid min-h-[40vh] place-items-center text-sm text-ink-subtle">불러오는 중…</div>
 }

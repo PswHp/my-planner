@@ -75,7 +75,7 @@ export function PixelStrip({ sprite, scale = 3, className }: { sprite: Sprite; s
 -------------------------------------------------------------------------- */
 
 /**
- * 동물 그림 (public/animals/<id>.png) + 착용한 액세서리를 위에 겹쳐 그림
+ * 동물 그림 (public/animals/<id>.webp) + 착용한 액세서리를 위에 겹쳐 그림
  * - height: 화면 높이(px). 생략하면 className에서 [--h:92px] sm:[--h:115px] 처럼 CSS 변수로 지정
  * - outfit: 착용한 액세서리 id 목록 (부위 순서대로 겹침)
  * 목록은 src/lib/animals.ts · src/lib/accessories.ts. 모르는 동물 id는 기본 동물(고양이)로 그립니다.
@@ -108,9 +108,9 @@ export function AnimalArt({
       aria-label={label ? (worn.length ? `${label} (${worn.map((w) => w.name).join(', ')} 착용)` : label) : undefined}
       aria-hidden={label ? undefined : true}
     >
-      <img src={`/animals/${a.id}.png`} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
+      <img src={`/animals/${a.id}.webp`} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
       {worn.map((w) => (
-        <img key={w.id} src={`/accessories/${w.id}.png`} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
+        <img key={w.id} src={`/accessories/${w.id}.webp`} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
       ))}
     </span>
   )
@@ -120,7 +120,7 @@ export function AnimalArt({
 export function AccessoryIcon({ id, size, label, className = '' }: { id: string; size: number; label?: string; className?: string }) {
   return (
     <img
-      src={`/accessories/icons/${id}.png`}
+      src={`/accessories/icons/${id}.webp`}
       width={size}
       height={size}
       alt={label ?? ''}

@@ -3,7 +3,7 @@ import type { Rarity } from './api'
 /**
  * 동물 목록 (화면용) — 서버 목록은 functions/_lib/animals.ts (단위 테스트가 두 목록이 같은지 확인)
  * starter(고양이 · 강아지 · 토끼 · 곰)는 기본 제공, 나머지(여우 · 햄스터 · 펭귄 포함)는 코인 뽑기 · SSR 선택으로 얻음
- * 그림: public/animals/<id>.png — 원본(1254×1254)을 동물 · 액세서리 모두 같은 영역으로 잘라 208×256으로 줄인 것
+ * 그림: public/animals/<id>.webp (npm run images:webp) — 원본(1254×1254)을 동물 · 액세서리 모두 같은 영역으로 잘라 208×256으로 줄인 것
  *   (같은 영역이라 액세서리 그림을 그대로 겹치면 착용 위치가 맞음). w = 그 너비
  */
 export interface Animal {

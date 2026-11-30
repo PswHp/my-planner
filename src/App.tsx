@@ -1,26 +1,31 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { Layout } from './components/Layout'
 import { DailyReward } from './components/DailyReward'
 import { api, ApiError, type Me } from './lib/api'
 import { onRewardDialogRequest } from './lib/notices'
 import { notifyDataChanged } from './lib/quickAdd'
-import CalendarPage from './pages/CalendarPage'
 import DashboardPage from './pages/DashboardPage'
-import { PrivacyPage, TermsPage } from './pages/LegalPages'
-import LoginPage from './pages/LoginPage'
-import SettingsPage from './pages/SettingsPage'
-import AnimalsPage from './pages/AnimalsPage'
-import ShelterPage from './pages/ShelterPage'
-import ShopPage from './pages/ShopPage'
-import StatsPage from './pages/StatsPage'
-import TasksPage from './pages/TasksPage'
-import TimeBlocksPage from './pages/TimeBlocksPage'
 
-const PUBLIC_PATHS: Record<string, () => React.JSX.Element> = {
+// 첫 화면(대시보드) 말고는 그 페이지에 들어갈 때 코드를 받음 → 첫 로딩이 가벼워짐
+const CalendarPage = lazy(() => import('./pages/CalendarPage'))
+const TasksPage = lazy(() => import('./pages/TasksPage'))
+const TimeBlocksPage = lazy(() => import('./pages/TimeBlocksPage'))
+const StatsPage = lazy(() => import('./pages/StatsPage'))
+const AnimalsPage = lazy(() => import('./pages/AnimalsPage'))
+const ShopPage = lazy(() => import('./pages/ShopPage'))
+const ShelterPage = lazy(() => import('./pages/ShelterPage'))
+const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const PrivacyPage = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.PrivacyPage })))
+const TermsPage = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.TermsPage })))
+
+const PUBLIC_PATHS: Record<string, React.ComponentType> = {
   '/privacy': PrivacyPage,
   '/terms': TermsPage,
 }
+
+const FullLoading = () => <div className="grid min-h-dvh place-items-center text-sm text-ink-subtle">불러오는 중…</div>
 
 export default function App() {
   const { pathname } = useLocation()
@@ -61,14 +66,24 @@ export default function App() {
 
   // 개인정보처리방침/약관은 로그인 없이 볼 수 있어야 함
   const PublicPage = PUBLIC_PATHS[pathname]
-  if (PublicPage) return <PublicPage />
+  if (PublicPage)
+    return (
+      <Suspense fallback={<FullLoading />}>
+        <PublicPage />
+      </Suspense>
+    )
 
   if (loadError)
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center text-sm text-ink-muted">서버에 연결할 수 없습니다: {loadError}</div>
     )
-  if (user === undefined) return <div className="grid min-h-dvh place-items-center text-sm text-ink-subtle">불러오는 중…</div>
-  if (user === null) return <LoginPage />
+  if (user === undefined) return <FullLoading />
+  if (user === null)
+    return (
+      <Suspense fallback={<FullLoading />}>
+        <LoginPage />
+      </Suspense>
+    )
 
   const signedOut = () => {
     setUser(null)

@@ -2,7 +2,7 @@ import type { Rarity } from './rewards.ts'
 
 /**
  * 동물 목록 — 화면용 이름 · 그림은 src/lib/animals.ts (단위 테스트가 두 목록이 같은지 확인)
- * id는 그림 파일(public/animals/<id>.png)과 사용자 보유 기록(user_animals)에 연결되므로 바꾸지 마세요.
+ * id는 그림 파일(public/animals/<id>.webp)과 사용자 보유 기록(user_animals)에 연결되므로 바꾸지 마세요.
  * starter: 모든 사용자가 처음부터 가진 동물 (N등급 중 고양이 · 강아지 · 토끼 · 곰). 나머지는 뽑기 · SSR 선택으로 얻습니다.
  * 뽑기에서는 같은 등급이면 starter 여부와 관계없이 같은 확률로 나옵니다 (가진 동물이 나오면 중복 보상).
  */

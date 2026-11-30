@@ -25,7 +25,7 @@ export interface Accessory {
 }
 
 /**
- * 액세서리 목록 — id는 그림 파일(public/accessories/<id>.png)과 사용자 보유 기록에 연결되므로 바꾸지 마세요.
+ * 액세서리 목록 — id는 그림 파일(public/accessories/<id>.webp)과 사용자 보유 기록에 연결되므로 바꾸지 마세요.
  * 그림만 바꿀 때는 같은 id로 파일을 덮어쓰면 됩니다. 화면 쪽 목록(src/lib/accessories.ts)과 단위 테스트로 맞춰 봅니다.
  * 원본 그림: C:/my-project-assets/dailumi/accessories/<등급>/{common,species-specific}/<부위>
  */
