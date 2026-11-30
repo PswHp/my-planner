@@ -120,7 +120,12 @@ export function Layout({ user, onLogout }: { user: User; onLogout: () => void })
    - lg 이상: 아이콘 + 텍스트 (240px)
 --------------------------------------------------------------------------- */
 const sideItem =
-  'group flex h-11 items-center justify-center gap-3 rounded-[12px] text-[15px] font-medium transition duration-150 lg:justify-start lg:px-3.5'
+  'group relative flex h-11 items-center justify-center gap-3 rounded-[12px] text-[15px] font-medium transition duration-150 lg:justify-start lg:px-3.5'
+
+/** 선택한 메뉴 왼쪽의 탭 인디케이터 줄 */
+const ActiveBar = () => (
+  <span className="absolute top-2.5 bottom-2.5 left-0 w-1 animate-bar-in rounded-r-full bg-brand" aria-hidden="true" />
+)
 
 function Sidebar({ user }: { user: User }) {
   return (
@@ -150,11 +155,12 @@ function Sidebar({ user }: { user: User }) {
             to={n.to}
             title={n.label}
             className={({ isActive }) =>
-              `${sideItem} ${isActive ? 'bg-brand-soft font-semibold text-brand-ink' : 'text-ink-muted hover:bg-surface-hover hover:text-ink'}`
+              `${sideItem} ${isActive ? 'bg-brand-soft/50 font-semibold text-brand-ink' : 'text-ink-muted hover:bg-surface-hover hover:text-ink'}`
             }
           >
             {({ isActive }) => (
               <>
+                {isActive && <ActiveBar />}
                 <span className={`shrink-0 transition ${isActive ? 'text-brand' : 'group-hover:-translate-y-px'}`}>{n.icon}</span>
                 <span className="hidden lg:inline">{n.label}</span>
               </>
@@ -188,19 +194,24 @@ function Sidebar({ user }: { user: User }) {
             to="/settings"
             title="프로필 · 설정"
             className={({ isActive }) =>
-              `flex items-center justify-center gap-3 rounded-[12px] p-1.5 transition duration-150 lg:justify-start lg:p-2 ${
-                isActive ? 'bg-brand-soft' : 'hover:bg-surface-hover'
+              `relative flex items-center justify-center gap-3 rounded-[12px] p-1.5 transition duration-150 lg:justify-start lg:p-2 ${
+                isActive ? 'bg-brand-soft/50' : 'hover:bg-surface-hover'
               }`
             }
           >
-            <Avatar user={user} size={38} />
-            <span className="hidden min-w-0 flex-1 lg:block">
-              <span className="block truncate text-sm font-semibold">{displayName(user)}</span>
-              <span className="block text-xs text-ink-subtle">프로필 · 설정</span>
-            </span>
-            <span className="hidden text-ink-subtle lg:block">
-              <GearIcon />
-            </span>
+            {({ isActive }) => (
+              <>
+                {isActive && <ActiveBar />}
+                <Avatar user={user} size={38} />
+                <span className="hidden min-w-0 flex-1 lg:block">
+                  <span className="block truncate text-sm font-semibold">{displayName(user)}</span>
+                  <span className="block text-xs text-ink-subtle">프로필 · 설정</span>
+                </span>
+                <span className="hidden text-ink-subtle lg:block">
+                  <GearIcon />
+                </span>
+              </>
+            )}
           </NavLink>
         </div>
       </div>
