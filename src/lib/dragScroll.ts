@@ -11,12 +11,16 @@ export function useDragScroll<T extends HTMLElement>() {
   const [dragging, setDragging] = useState(false)
   const [more, setMore] = useState({ up: false, down: false })
 
+  // 값이 그대로면 이전 객체를 돌려줘서 다시 그리지 않음 (매번 새 객체를 넣으면 그리기가 끝없이 반복됨)
   const measure = useCallback(() => {
     const el = ref.current
     if (!el) return
-    setMore({ up: el.scrollTop > 2, down: el.scrollTop + el.clientHeight < el.scrollHeight - 2 })
+    const up = el.scrollTop > 2
+    const down = el.scrollTop + el.clientHeight < el.scrollHeight - 2
+    setMore((prev) => (prev.up === up && prev.down === down ? prev : { up, down }))
   }, [])
 
+  // 처음 한 번: 칸 크기 · 내용 크기가 바뀔 때마다 다시 잼 (목록 내용이 바뀌어도 안쪽 요소 크기가 바뀌므로 감지됨)
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -25,7 +29,7 @@ export function useDragScroll<T extends HTMLElement>() {
     ro.observe(el)
     for (const child of el.children) ro.observe(child)
     return () => ro.disconnect()
-  })
+  }, [measure])
 
   const onPointerDown = (e: React.PointerEvent<T>) => {
     if (e.pointerType !== 'mouse' || e.button !== 0 || !ref.current) return
