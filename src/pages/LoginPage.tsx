@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { BUSH, CAT, CLOUD, FLOWER, FLOWER_PINK, GRASS, HEART, Logo, PixelArt, PixelStrip, SPROUT, TREE } from '../components/Pixel'
+import { BUSH, CatArt, CLOUD, FLOWER, FLOWER_PINK, GRASS, HEART, Logo, PixelArt, PixelStrip, SPROUT, TREE } from '../components/Pixel'
 import { COIN, GIFTS } from '../components/rewardSprites'
 import { SITE } from '../lib/site'
 
@@ -55,7 +55,7 @@ function Scene({ className = '' }: { className?: string }) {
         <p className="absolute -top-11 left-1/2 -translate-x-1/2 animate-fade-in rounded-full bg-surface px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-ink shadow-card">
           오늘도 같이 해볼까요? <span aria-hidden="true">🐾</span>
         </p>
-        <PixelArt sprite={CAT} scale={4} className="animate-bob" label="Dailumi 고양이" />
+        <CatArt height={88} className="animate-bob" label="Dailumi 고양이" />
       </div>
     </div>
   )
@@ -260,7 +260,7 @@ export default function LoginPage() {
             {/* 곧 추가될 기능 */}
             <article className="card flex flex-col justify-center gap-3 border-dashed p-5 text-center">
               <div className="flex justify-center">
-                <PixelArt sprite={CAT} scale={3} className="animate-bob" />
+                <CatArt height={66} className="animate-bob" />
               </div>
               <h3 className="text-base font-bold">
                 동물 수집 · 꾸미기{' '}

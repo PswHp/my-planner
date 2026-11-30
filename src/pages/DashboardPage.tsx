@@ -14,7 +14,7 @@ import {
   PencilIcon,
   ShirtIcon,
 } from '../components/Icons'
-import { BUSH, CAT, CLOUD, FLOWER, FLOWER_PINK, GRASS, HEART, MOUND, PixelArt, PixelStrip, SPROUT, TREE } from '../components/Pixel'
+import { BUSH, CatArt, CLOUD, FLOWER, FLOWER_PINK, GRASS, HEART, MOUND, PixelArt, PixelStrip, SPROUT, TREE } from '../components/Pixel'
 import { api, COLOR_HEX, type CalendarEvent, type Task, type User } from '../lib/api'
 import { fmt, parseDate, toDateStr, toDateTimeStr, todayStr } from '../lib/date'
 import { tasksDueOn, undatedOpenTasks } from '../lib/tasks'
@@ -271,7 +271,7 @@ function PetCard({ className = '' }: { className?: string }) {
             <PixelArt sprite={HEART} scale={2.5} />
             <span className="absolute -bottom-[7px] left-3 h-2.5 w-2.5 rotate-45 border-r-2 border-b-2 border-[#4a3b36] bg-white" />
           </div>
-          <PixelArt sprite={CAT} scale={5} className="h-auto w-[84px] animate-bob sm:w-[105px]" label="고양이 캐릭터" />
+          <CatArt height={115} className="h-[92px] w-auto animate-bob sm:h-[115px]" label="고양이 캐릭터" />
         </div>
       </div>
 

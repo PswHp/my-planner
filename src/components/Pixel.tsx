@@ -71,40 +71,24 @@ export function PixelStrip({ sprite, scale = 3, className }: { sprite: Sprite; s
 /* --------------------------------------------------------------------------
    스프라이트 모음
 -------------------------------------------------------------------------- */
-const OUTLINE = '#4a3b36'
 
-/** 고양이 (기본 동물 — 디자인 미리보기용) */
-export const CAT: Sprite = {
-  palette: {
-    k: OUTLINE,
-    w: '#ffffff',
-    g: '#9a8a80',
-    p: '#f4a7b6',
-    r: '#e0574f',
-    R: '#b8433c',
-  },
-  rows: [
-    '...kk..........kk....',
-    '..kggk........kwwk...',
-    '..kgpgk......kwpwk...',
-    '..kggggkkkkkkwwwwk...',
-    '.kgggggwwwwwwwwwwwk..',
-    '.kgggggwwwwwwwwwwwk..',
-    'kwwgggwwwwwwwwwwwwwk.',
-    'kwwwwwwwwwwwwwwwwwwk.',
-    'kwwwkkwwwwwwwwkkwwwk.',
-    'kwwwkkwwwwwwwwkkwwwk.',
-    'kwppwwwwwkkwwwwwppwk.',
-    '.kwwwwwwwwwwwwwwwwk..',
-    '..kkwwwwwwwwwwwwkk...',
-    '...krrrrrrrrrrrrk....',
-    '..kwwwrRRwwwwwwwwk...',
-    '..kwwwwRwwwwwwwwwk.kk',
-    '..kwwwwwwwwwwwwwwkkgk',
-    '..kwwkwwwwwwkwwwwkgk.',
-    '..kwwkwwwwwwkwwwwkk..',
-    '...kkkkkkkkkkkkkk....',
-  ],
+/**
+ * 고양이 (기본 동물) — 직접 그린 픽셀 일러스트를 줄인 이미지 (public/animals/cat.png, 190×256)
+ * height: 화면 높이(px). 너비는 비율대로 정해집니다.
+ */
+const CAT_RATIO = 190 / 256
+export function CatArt({ height, className = '', label }: { height: number; className?: string; label?: string }) {
+  return (
+    <img
+      src="/animals/cat.png"
+      width={Math.round(height * CAT_RATIO)}
+      height={height}
+      alt={label ?? ''}
+      aria-hidden={label ? undefined : true}
+      draggable={false}
+      className={`block select-none ${className}`}
+    />
+  )
 }
 
 /** 발바닥 (로고 · 파비콘) */

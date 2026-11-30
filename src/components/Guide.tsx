@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { GUIDE_LAYOUT, GUIDE_STEPS, placeCard, splitEmphasis, spotlightBox, visibleSteps, type Box } from '../lib/guide'
-import { CAT, CLOUD, FLOWER, FLOWER_PINK, GRASS, HEART, PixelArt, PixelStrip } from './Pixel'
+import { CatArt, CLOUD, FLOWER, FLOWER_PINK, GRASS, HEART, PixelArt, PixelStrip } from './Pixel'
 
 const DIM = 'color-mix(in srgb, var(--color-scrim) 55%, transparent)'
 const BLUR = 'fixed backdrop-blur-[3px]'
@@ -178,7 +178,7 @@ function HeroScene() {
           <PixelArt sprite={HEART} scale={2.5} />
           <span className="absolute -bottom-[7px] left-3 h-2.5 w-2.5 rotate-45 border-r-2 border-b-2 border-[#4a3b36] bg-white" />
         </div>
-        <PixelArt sprite={CAT} scale={6} className="animate-bob" />
+        <CatArt height={132} className="animate-bob" />
       </div>
     </div>
   )
