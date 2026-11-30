@@ -185,11 +185,6 @@ export const PencilIcon = () => (
     <path d="m4 20 1-4L16 5l3 3L8 19z" />
   </svg>
 )
-export const MinusIcon = () => (
-  <svg {...base}>
-    <path d="M5 12h14" />
-  </svg>
-)
 export const TrashIcon = () => (
   <svg {...base} width={18} height={18}>
     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />

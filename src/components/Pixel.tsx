@@ -131,25 +131,6 @@ export function AccessoryIcon({ id, size, label, className = '' }: { id: string;
   )
 }
 
-/** 발바닥 (로고 · 파비콘) */
-export const PAW: Sprite = {
-  palette: { k: '#5a4640', p: '#f7b5c3', w: '#ffffff' },
-  rows: [
-    '...kk...kk...',
-    '..kppk.kppk..',
-    '..kppk.kppk..',
-    '...kk...kk...',
-    '.kk..kkk..kk.',
-    'kppkkwwwkkppk',
-    'kppkwwpwwkppk',
-    '.kkkwpppwkkk.',
-    '..kwpppppwk..',
-    '..kwwpppwwk..',
-    '...kwwwwwk...',
-    '....kkkkk....',
-  ],
-}
-
 export const HEART: Sprite = {
   palette: { h: '#f07c95', l: '#ffd1dc' },
   rows: ['.hh.hh.', 'hlhhhhh', 'hhhhhhh', '.hhhhh.', '..hhh..', '...h...'],

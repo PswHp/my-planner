@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { seedDevSession } from './scripts/dev-session'
+import { seedDevSession } from './scripts/dev-session.ts'
 
 // `npm run dev:local` 이 넘겨주는 개발용 세션 토큰. 있으면 /api 요청에 쿠키로 붙여 자동 로그인
 const devSid = process.env.DAILUMI_DEV_SID
