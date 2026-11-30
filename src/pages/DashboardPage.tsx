@@ -164,9 +164,15 @@ export default function DashboardPage({
       {error && <p className="alert-error mb-4">{error}</p>}
 
       <div className="grid gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-12">
-        <PetCard user={user} onUserPatch={onUserPatch} className="md:col-span-2 xl:col-span-7" />
+        <PetCard user={user} onUserPatch={onUserPatch} className="md:col-span-2 xl:col-span-5" />
 
-        <TodayTasks className="xl:col-span-5" date={selected} today={today} tasks={dayTasks} undated={undatedTasks} />
+        <TodayTasks
+          className="md:col-span-2 xl:order-first xl:col-span-7"
+          date={selected}
+          today={today}
+          tasks={dayTasks}
+          undated={undatedTasks}
+        />
 
         <MiniCalendar
           className="max-md:order-last xl:col-span-4"
@@ -436,7 +442,7 @@ function TodayTasks({
   const label = isToday ? '오늘의 할 일' : `${fmt(parseDate(date), 'M월 d일')} 할 일`
 
   return (
-    <section className={`card flex h-[26rem] flex-col p-5 xl:h-auto ${className}`}>
+    <section className={`card flex h-[28rem] flex-col p-5 sm:h-[22rem] xl:h-auto ${className}`}>
       <h2 className="card-head">
         <span className="text-point-blue-ink">
           <ClipboardIcon />
@@ -450,9 +456,8 @@ function TodayTasks({
       {tasks.length === 0 && undated.length === 0 ? (
         <Empty sprite={<PixelArt sprite={SPROUT} scale={3} />} text="할 일이 없어요. 여유로운 하루를 보내세요!" />
       ) : (
-        // 기한 있음 / 기한 없음을 왼쪽 · 오른쪽 두 칸으로 — 각자 스크롤해서 둘 다 항상 보임
-        // 칸이 좁아서 항목은 두 줄(제목 / 기한 배지)
-        <div className="flex min-h-[12rem] flex-1 basis-0">
+        // 기한 있음 / 기한 없음 두 칸 — 넓으면 좌우, 좁으면(휴대폰) 위아래. 각자 스크롤해서 둘 다 항상 보임
+        <div className="flex min-h-[12rem] flex-1 basis-0 flex-col sm:flex-row">
           {tasks.length > 0 && (
             <TaskPane title="기한 있음" dot="bg-point-blue" count={tasks.length - done}>
               {tasks.map((t) => {
@@ -460,42 +465,42 @@ function TodayTasks({
                 return (
                   <li
                     key={t.id}
-                    className={`flex gap-2 rounded-[10px] border px-2.5 py-2 text-sm ${t.done ? 'border-transparent' : 'border-line bg-field'}`}
+                    className={`flex min-h-10 items-center gap-2.5 rounded-[10px] border px-3 py-2 text-sm ${t.done ? 'border-transparent' : 'border-line bg-field'}`}
                   >
-                    <span
-                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${t.done ? 'bg-line-strong' : 'bg-point-blue'}`}
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className={`block truncate ${t.done ? 'text-ink-subtle line-through' : ''}`}>{t.title}</span>
-                      {due ? (
-                        <span
-                          className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${DUE_TONE[due.tone]}`}
-                        >
-                          {due.text}
-                        </span>
-                      ) : (
-                        <span className="mt-0.5 block text-[11px] font-semibold text-ink-subtle">완료</span>
-                      )}
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${t.done ? 'bg-line-strong' : 'bg-point-blue'}`} aria-hidden="true" />
+                    <span className={`line-clamp-2 min-w-0 flex-1 leading-snug break-all ${t.done ? 'text-ink-subtle line-through' : ''}`}>
+                      {t.title}
                     </span>
+                    {due ? (
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${DUE_TONE[due.tone]}`}
+                      >
+                        {due.text}
+                      </span>
+                    ) : (
+                      <span className="shrink-0 text-[11px] font-semibold text-ink-subtle">완료</span>
+                    )}
                   </li>
                 )
               })}
             </TaskPane>
           )}
 
-          {tasks.length > 0 && undated.length > 0 && <div className="mx-3 w-px shrink-0 bg-line" aria-hidden="true" />}
+          {tasks.length > 0 && undated.length > 0 && (
+            <div className="my-2.5 h-px shrink-0 bg-line sm:mx-4 sm:my-0 sm:h-auto sm:w-px" aria-hidden="true" />
+          )}
 
           {undated.length > 0 && (
             <TaskPane title="기한 없음" dot="bg-point-purple" count={undated.length}>
               {undated.map((t) => (
-                <li key={t.id} className="flex gap-2 rounded-[10px] border border-dashed border-line-strong px-2.5 py-2 text-sm">
-                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-point-purple" aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate">{t.title}</span>
-                    <span className="mt-1 inline-block rounded-full bg-point-purple-soft px-2 py-0.5 text-[11px] font-semibold text-point-purple-ink">
-                      기한 없음
-                    </span>
+                <li
+                  key={t.id}
+                  className="flex min-h-10 items-center gap-2.5 rounded-[10px] border border-dashed border-line-strong px-3 py-2 text-sm"
+                >
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-point-purple" aria-hidden="true" />
+                  <span className="line-clamp-2 min-w-0 flex-1 leading-snug break-all">{t.title}</span>
+                  <span className="shrink-0 rounded-full bg-point-purple-soft px-2 py-0.5 text-[11px] font-semibold text-point-purple-ink">
+                    기한 없음
                   </span>
                 </li>
               ))}
