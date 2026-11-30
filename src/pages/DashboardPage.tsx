@@ -386,7 +386,7 @@ const DUE_TONE = {
 function TaskPane({ title, dot, count, children }: { title: string; dot: string; count: number; children: ReactNode }) {
   const scroll = useDragScroll<HTMLDivElement>()
   return (
-    <div className="flex min-h-[5.5rem] flex-1 basis-0 flex-col">
+    <div className="flex min-w-0 flex-1 basis-0 flex-col">
       <p className="mb-1.5 flex shrink-0 items-center gap-1.5 text-xs font-semibold text-ink-subtle">
         <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden="true" />
         {title}
@@ -450,8 +450,9 @@ function TodayTasks({
       {tasks.length === 0 && undated.length === 0 ? (
         <Empty sprite={<PixelArt sprite={SPROUT} scale={3} />} text="할 일이 없어요. 여유로운 하루를 보내세요!" />
       ) : (
-        // 기한 있음 / 기한 없음을 위아래 두 칸으로 — 각자 스크롤해서 둘 다 항상 보임
-        <div className="flex min-h-[12rem] flex-1 basis-0 flex-col">
+        // 기한 있음 / 기한 없음을 왼쪽 · 오른쪽 두 칸으로 — 각자 스크롤해서 둘 다 항상 보임
+        // 칸이 좁아서 항목은 두 줄(제목 / 기한 배지)
+        <div className="flex min-h-[12rem] flex-1 basis-0">
           {tasks.length > 0 && (
             <TaskPane title="기한 있음" dot="bg-point-blue" count={tasks.length - done}>
               {tasks.map((t) => {
@@ -459,40 +460,42 @@ function TodayTasks({
                 return (
                   <li
                     key={t.id}
-                    className={`flex min-h-10 items-center gap-3 rounded-[10px] border px-3 py-2 text-sm ${
-                      t.done ? 'border-transparent' : 'border-line bg-field'
-                    }`}
+                    className={`flex gap-2 rounded-[10px] border px-2.5 py-2 text-sm ${t.done ? 'border-transparent' : 'border-line bg-field'}`}
                   >
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${t.done ? 'bg-line-strong' : 'bg-point-blue'}`} aria-hidden="true" />
-                    <span className={`min-w-0 flex-1 truncate ${t.done ? 'text-ink-subtle line-through' : ''}`}>{t.title}</span>
-                    {due ? (
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${DUE_TONE[due.tone]}`}
-                      >
-                        {due.text}
-                      </span>
-                    ) : (
-                      <span className="shrink-0 text-[11px] font-semibold text-ink-subtle">완료</span>
-                    )}
+                    <span
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${t.done ? 'bg-line-strong' : 'bg-point-blue'}`}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className={`block truncate ${t.done ? 'text-ink-subtle line-through' : ''}`}>{t.title}</span>
+                      {due ? (
+                        <span
+                          className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${DUE_TONE[due.tone]}`}
+                        >
+                          {due.text}
+                        </span>
+                      ) : (
+                        <span className="mt-0.5 block text-[11px] font-semibold text-ink-subtle">완료</span>
+                      )}
+                    </span>
                   </li>
                 )
               })}
             </TaskPane>
           )}
 
-          {tasks.length > 0 && undated.length > 0 && <div className="my-2.5 shrink-0 border-t border-line" aria-hidden="true" />}
+          {tasks.length > 0 && undated.length > 0 && <div className="mx-3 w-px shrink-0 bg-line" aria-hidden="true" />}
 
           {undated.length > 0 && (
             <TaskPane title="기한 없음" dot="bg-point-purple" count={undated.length}>
               {undated.map((t) => (
-                <li
-                  key={t.id}
-                  className="flex min-h-10 items-center gap-3 rounded-[10px] border border-dashed border-line-strong px-3 py-2 text-sm"
-                >
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-point-purple" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate">{t.title}</span>
-                  <span className="shrink-0 rounded-full bg-point-purple-soft px-2 py-0.5 text-[11px] font-semibold text-point-purple-ink">
-                    기한 없음
+                <li key={t.id} className="flex gap-2 rounded-[10px] border border-dashed border-line-strong px-2.5 py-2 text-sm">
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-point-purple" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{t.title}</span>
+                    <span className="mt-1 inline-block rounded-full bg-point-purple-soft px-2 py-0.5 text-[11px] font-semibold text-point-purple-ink">
+                      기한 없음
+                    </span>
                   </span>
                 </li>
               ))}
