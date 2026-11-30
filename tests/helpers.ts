@@ -56,13 +56,22 @@ export const emailOf = (user: TestUser) => `${user}@test.local`
 /** setup.ts 가 넣어 두는 만료된 세션의 토큰 */
 export const EXPIRED_TOKEN = 'test-session-token-expired'
 
+/**
+ * wrangler CLI 실행 — 네트워크가 불안정하면 CLI가 가끔 'fetch failed'로 실패하므로 2번까지 다시 시도
+ * (로컬 DB 작업이라 결과에는 영향 없음. 업데이트 확인 · 통계 전송은 끔)
+ */
 export function wrangler(args: string[]) {
-  const r = spawnSync(process.execPath, [WRANGLER, ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, CI: '1' } })
-  if (r.status !== 0)
-    throw new Error(`wrangler ${args.join(' ')} 실패
-${r.stdout}
-${r.stderr}`)
-  return r.stdout
+  const env = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true', NO_UPDATE_NOTIFIER: '1' }
+  let last = ''
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = spawnSync(process.execPath, [WRANGLER, ...args], { cwd: ROOT, encoding: 'utf8', env })
+    if (r.status === 0) return r.stdout
+    last = `${r.stdout}
+${r.stderr}`
+    if (!/fetch failed|ECONNRESET|ETIMEDOUT|EAI_AGAIN/i.test(last)) break // 네트워크 문제가 아니면 바로 실패
+  }
+  throw new Error(`wrangler ${args.join(' ')} 실패
+${last}`)
 }
 
 /** 테스트 DB에 직접 SQL 실행 (API로 볼 수 없는 것을 확인할 때만) */
