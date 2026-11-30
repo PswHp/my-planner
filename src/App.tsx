@@ -3,6 +3,8 @@ import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { Layout } from './components/Layout'
 import { DailyReward } from './components/DailyReward'
 import { api, ApiError, type Me } from './lib/api'
+import { onRewardDialogRequest } from './lib/notices'
+import { notifyDataChanged } from './lib/quickAdd'
 import CalendarPage from './pages/CalendarPage'
 import DashboardPage from './pages/DashboardPage'
 import { PrivacyPage, TermsPage } from './pages/LegalPages'
@@ -39,6 +41,20 @@ export default function App() {
     window.addEventListener('auth:expired', onExpired)
     return () => window.removeEventListener('auth:expired', onExpired)
   }, [loadUser])
+
+  // 상단 바 알림의 '보상 받기' → 접어둔 보상 창 다시 열기
+  useEffect(
+    () =>
+      onRewardDialogRequest(() => {
+        try {
+          for (const k of Object.keys(sessionStorage)) if (k.startsWith('dailumi:reward-later:')) sessionStorage.removeItem(k)
+        } catch {
+          /* 저장소 사용 불가 */
+        }
+        setRewardHidden(false)
+      }),
+    [],
+  )
 
   // 개인정보처리방침/약관은 로그인 없이 볼 수 있어야 함
   const PublicPage = PUBLIC_PATHS[pathname]
@@ -81,7 +97,10 @@ export default function App() {
       </Routes>
       {showReward && (
         <DailyReward
-          onDone={(r) => setUser({ ...user, coins: r.totalCoins, dailyReward: { ...user.dailyReward, claimed: true } })}
+          onDone={(r) => {
+            setUser({ ...user, coins: r.totalCoins, dailyReward: { ...user.dailyReward, claimed: true } })
+            notifyDataChanged() // 상단 바 알림의 '보상' 항목 지우기
+          }}
           onLater={() => {
             try {
               sessionStorage.setItem(laterKey, '1')

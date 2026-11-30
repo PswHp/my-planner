@@ -43,6 +43,12 @@ export interface Me extends User {
   dailyReward: { date: string; claimed: boolean }
 }
 
+/** GET /api/notices — 상단 바 알림 (앱을 열 때 서버가 계산) */
+export type Notice =
+  | { id: string; kind: 'events'; count: number; first: { title: string; time: string } | null }
+  | { id: string; kind: 'tasks'; count: number }
+  | { id: string; kind: 'reward' }
+
 export type Rarity = 'N' | 'R' | 'SR' | 'SSR'
 
 /** POST /api/rewards/daily 결과 (서버가 결정) */
