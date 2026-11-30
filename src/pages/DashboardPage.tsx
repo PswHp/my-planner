@@ -13,12 +13,11 @@ import {
   InfoIcon,
   PencilIcon,
   ShirtIcon,
-  RepeatIcon,
 } from '../components/Icons'
 import { AnimalArt, BUSH, CLOUD, FLOWER, FLOWER_PINK, GRASS, HEART, MOUND, PixelArt, PixelStrip, SPROUT, TREE } from '../components/Pixel'
 import { api, COLOR_HEX, type CalendarEvent, type Me, type Task, type User } from '../lib/api'
 import { findAnimal } from '../lib/animals'
-import { AnimalPickerModal } from '../components/AnimalPicker'
+import { DecorateModal } from '../components/Decorate'
 import { fmt, parseDate, toDateStr, toDateTimeStr, todayStr } from '../lib/date'
 import { tasksDueOn, undatedOpenTasks } from '../lib/tasks'
 import { PREVIEW_PET } from '../lib/preview'
@@ -263,12 +262,13 @@ function PetCard({
   onAnimalChange: (animal: string) => void
   className?: string
 }) {
-  const [picking, setPicking] = useState(false)
+  const [decorating, setDecorating] = useState(false)
   const pet = PREVIEW_PET
   const pct = Math.round((pet.exp / pet.expMax) * 100)
   const soon = '준비 중이에요'
-  const actions: [ReactNode, string][] = [
-    [<ShirtIcon />, '꾸미기'],
+  // [아이콘, 이름, 누르면 (없으면 준비 중)]
+  const actions: [ReactNode, string, (() => void)?][] = [
+    [<ShirtIcon />, '꾸미기', () => setDecorating(true)],
     [<HeartIcon />, '교감하기'],
     [<InfoIcon />, '상세보기'],
   ]
@@ -294,9 +294,9 @@ function PetCard({
           {/* 동물을 눌러도 바꾸기 창이 열림 */}
           <button
             type="button"
-            onClick={() => setPicking(true)}
+            onClick={() => setDecorating(true)}
             className="block cursor-pointer rounded-[12px] transition hover:-translate-y-0.5"
-            aria-label={`${findAnimal(animal).name}, 대표 동물 바꾸기`}
+            aria-label={`${findAnimal(animal).name}, 꾸미기`}
           >
             <AnimalArt animal={animal} height={115} className="h-[92px] w-auto animate-bob sm:h-[115px]" />
           </button>
@@ -308,13 +308,6 @@ function PetCard({
         <div className="flex flex-wrap items-center gap-1.5">
           <h2 className="text-[15px] font-bold">나의 동물</h2>
           <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning">미리보기</span>
-          <button
-            type="button"
-            onClick={() => setPicking(true)}
-            className="ml-auto inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full bg-brand px-3 text-xs font-bold text-on-brand shadow-card transition hover:bg-brand-hover [&>svg]:h-3.5 [&>svg]:w-3.5"
-          >
-            <RepeatIcon size={14} /> 바꾸기
-          </button>
         </div>
 
         <p className="mt-3 flex items-center gap-1.5 text-2xl font-extrabold tracking-tight text-brand">
@@ -342,22 +335,29 @@ function PetCard({
         </div>
 
         <div className="mt-auto grid grid-cols-3 gap-1.5 pt-4 sm:gap-2">
-          {actions.map(([icon, label]) => (
+          {actions.map(([icon, label, onClick]) => (
             <button
               key={label}
               type="button"
-              disabled
-              title={soon}
-              className="flex cursor-not-allowed flex-col items-center gap-1 rounded-[12px] border border-line bg-field py-2.5 text-[11px] font-medium text-ink-muted sm:text-xs"
+              disabled={!onClick}
+              title={onClick ? undefined : soon}
+              onClick={onClick}
+              className={`flex flex-col items-center gap-1 rounded-[12px] border py-2.5 text-[11px] font-medium sm:text-xs ${
+                onClick
+                  ? 'cursor-pointer border-brand-light bg-brand-soft font-semibold text-brand-ink transition hover:-translate-y-0.5 hover:shadow-card'
+                  : 'cursor-not-allowed border-line bg-field text-ink-muted'
+              }`}
             >
               <span className="text-brand-accent">{icon}</span>
               {label}
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[11px] leading-snug text-ink-subtle">동물 키우기는 준비 중이에요. 지금 보이는 정보는 예시예요.</p>
+        <p className="mt-2 text-[11px] leading-snug text-ink-subtle">
+          꾸미기에서 동물을 바꿀 수 있어요. 이름 · 레벨 · 경험치는 아직 예시예요.
+        </p>
       </div>
-      {picking && <AnimalPickerModal current={animal} onChange={onAnimalChange} onClose={() => setPicking(false)} />}
+      {decorating && <DecorateModal animal={animal} onAnimalChange={onAnimalChange} onClose={() => setDecorating(false)} />}
     </section>
   )
 }

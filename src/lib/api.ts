@@ -53,6 +53,13 @@ export type Notice =
 
 export type Rarity = 'N' | 'R' | 'SR' | 'SSR'
 
+/** GET /api/accessories — 모은 액세서리 + 등급별 개수 */
+export interface AccessoryCollection {
+  owned: { id: string; name: string; rarity: Rarity; description: string; acquired_at: string }[]
+  total: number
+  byRarity: Record<Rarity, { owned: number; total: number }>
+}
+
 /** POST /api/rewards/daily 결과 (서버가 결정) */
 export interface DailyRewardResult {
   date: string

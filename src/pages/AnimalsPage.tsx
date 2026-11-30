@@ -1,22 +1,19 @@
-import { AnimalGrid, RarityBadge, useChooseAnimal } from '../components/AnimalPicker'
+import { DecoratePanel, RarityBadge } from '../components/Decorate'
 import { PageHeader } from '../components/Layout'
 import { AnimalArt, CLOUD, FLOWER, FLOWER_PINK, GRASS, PixelArt, PixelStrip, TREE } from '../components/Pixel'
-import { ANIMALS, findAnimal } from '../lib/animals'
+import { findAnimal } from '../lib/animals'
 import type { Me } from '../lib/api'
 
 /**
- * 나의 동물 — 대표 동물 고르기
- * 지금은 N등급 7마리를 모두 기본 제공. 고르면 바로 저장되고 대시보드 · 보상 창 등에 나옵니다.
+ * 나의 동물 — 지금 함께하는 동물 + 꾸미기(동물 / 액세서리 / 배경)
+ * 대시보드의 '꾸미기' 창과 같은 화면(DecoratePanel)을 씁니다.
  */
 export default function AnimalsPage({ user, onChange }: { user: Me; onChange: (animal: string) => void }) {
   const current = findAnimal(user.animal)
-  const { saving, error, choose } = useChooseAnimal(current.id, onChange)
 
   return (
     <div>
-      <PageHeader title="나의 동물" description="함께할 대표 동물을 골라요. 언제든 바꿀 수 있어요." />
-
-      {error && <p className="alert-error mb-4">{error}</p>}
+      <PageHeader title="나의 동물" description="동물을 고르고 꾸며요. 언제든 바꿀 수 있어요." />
 
       {/* 지금 함께하는 동물 */}
       <section className="card mb-5 flex flex-col overflow-hidden p-0 sm:flex-row" aria-label="지금 함께하는 동물">
@@ -41,17 +38,9 @@ export default function AnimalsPage({ user, onChange }: { user: Me; onChange: (a
         </div>
       </section>
 
-      {/* 고르기 */}
-      <section aria-labelledby="collection-title">
-        <div className="mb-3 flex items-baseline justify-between gap-2">
-          <h2 id="collection-title" className="text-base font-bold">
-            동물 친구들 <span className="ml-1 text-sm font-semibold text-ink-subtle">{ANIMALS.length}</span>
-          </h2>
-          <p className="text-xs text-ink-subtle">일반(N) 등급은 모두 기본으로 함께해요</p>
-        </div>
-
-        <AnimalGrid current={current.id} saving={saving} onChoose={choose} />
-        <p className="mt-4 text-center text-xs text-ink-subtle">더 높은 등급의 동물과 꾸미기는 준비 중이에요.</p>
+      {/* 꾸미기 */}
+      <section className="card p-4 sm:p-5" aria-label="꾸미기">
+        <DecoratePanel animal={current.id} onAnimalChange={onChange} />
       </section>
     </div>
   )

@@ -1,7 +1,7 @@
-/** 대표 동물: GET /api/me 의 animal · PATCH /api/me { animal } · 내보내기 */
+/** 꾸미기: 대표 동물(GET · PATCH /api/me, 내보내기) · 액세서리 도감(GET /api/accessories) */
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { client, expectStatus, request, tokenOf } from './helpers.ts'
+import { client, dbQuery, expectStatus, request, tokenOf, userIdOf } from './helpers.ts'
 
 const me = client('animals')
 const intruder = client('intruder')
@@ -43,5 +43,47 @@ describe('대표 동물', () => {
     const res = await me.get('/api/export')
     expectStatus(res, 200)
     assert.equal((res.body as { animal: string }).animal, 'penguin')
+  })
+})
+
+describe('액세서리 도감', () => {
+  test('처음에는 모은 것 없음, 전체 · 등급별 개수만', async () => {
+    const res = await me.get('/api/accessories')
+    expectStatus(res, 200)
+    const body = res.body as { owned: unknown[]; total: number; byRarity: Record<string, { owned: number; total: number }> }
+    assert.deepEqual(body.owned, [])
+    assert.equal(body.total, 7)
+    assert.deepEqual(body.byRarity, {
+      N: { owned: 0, total: 3 },
+      R: { owned: 0, total: 2 },
+      SR: { owned: 0, total: 1 },
+      SSR: { owned: 0, total: 1 },
+    })
+  })
+
+  test('보상으로 받은 액세서리가 이름 · 등급 · 받은 시각과 함께 나옴', async () => {
+    const reward = await me.post('/api/rewards/daily')
+    expectStatus(reward, 200)
+    const got = (reward.body as { accessory: { id: string; name: string; rarity: string } }).accessory
+
+    const res = await me.get('/api/accessories')
+    const body = res.body as { owned: any[]; byRarity: Record<string, { owned: number }> }
+    assert.equal(body.owned.length, 1)
+    assert.equal(body.owned[0].id, got.id)
+    assert.equal(body.owned[0].name, got.name)
+    assert.match(body.owned[0].acquired_at, /^\d{4}-\d{2}-\d{2} /)
+    assert.equal(body.byRarity[got.rarity].owned, 1)
+  })
+
+  test('도감은 내 것만 (다른 사용자의 DB 기록과 같음)', async () => {
+    const res = await intruder.get('/api/accessories')
+    expectStatus(res, 200)
+    const rows = dbQuery<{ accessory_id: string }>(
+      `SELECT accessory_id FROM user_accessories WHERE user_id = '${userIdOf('intruder')}' ORDER BY acquired_at`,
+    )
+    assert.deepEqual(
+      (res.body as { owned: { id: string }[] }).owned.map((a) => a.id),
+      rows.map((r) => r.accessory_id),
+    )
   })
 })
