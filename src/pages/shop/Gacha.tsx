@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { preloadFishingArt } from './FishingDraw'
 import { ItemArt, itemName, RarityBadge } from '../../components/Items'
 import { Modal } from '../../components/Modal'
 import { PixelArt } from '../../components/Pixel'
@@ -35,6 +36,7 @@ export function GachaPanel({
   const [picking, setPicking] = useState(false)
   const picks = Math.floor(user.pity / PITY_TARGET)
   const progress = Math.min(user.pity, PITY_TARGET)
+  useEffect(preloadFishingArt, [])
 
   const draw = async (count: 1 | 10) => {
     setError(null)

@@ -59,6 +59,16 @@ const POSES = ['fishing', 'pull', 'surprised', 'happy'] as const
 const CAT_IMAGES = POSES.map((p) => `/animation/fishing/cat_${p}.webp`)
 const BG = '/animation/fishing/bg_lake.webp'
 
+/** 연출 그림 미리 받기 — 뽑기 탭에 들어오면 쉬는 시간에 받아 두어 첫 뽑기 때 창이 비어 보이지 않게 함 (한 번만) */
+let preloaded = false
+export function preloadFishingArt() {
+  if (preloaded) return
+  preloaded = true
+  const load = () => [BG, ...CAT_IMAGES].forEach((src) => (new Image().src = src))
+  if ('requestIdleCallback' in window) window.requestIdleCallback(load, { timeout: 3000 })
+  else setTimeout(load, 1000)
+}
+
 /** 배경 좌표 기준 사각형 → 위치 스타일 */
 const box = (cx: number, cy: number, w: number, h: number): CSSProperties => ({
   left: x(cx - w / 2),
@@ -106,7 +116,7 @@ export function FishingDraw({ title, items, onDone }: { title: string; items: Dr
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return onDone()
-    for (const src of [BG, ...CAT_IMAGES]) new Image().src = src
+    preloadFishingArt()
   }, [onDone])
 
   useEffect(() => {
