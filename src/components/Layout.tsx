@@ -25,6 +25,7 @@ import {
 } from './Icons'
 import { GRASS, Logo, PixelStrip } from './Pixel'
 import { PullCord } from './PullCord'
+import { MenuSoundRow, SidebarSound } from './SoundControl'
 import { TopBar } from './TopBar'
 import { switchMode, useMode } from '../lib/mode'
 
@@ -229,6 +230,7 @@ function Sidebar({ user }: { user: Me }) {
       <div className="mt-auto">
         <PixelStrip sprite={GRASS} scale={3} className="opacity-90" />
         <div className="border-t border-line bg-sidebar px-3 py-3 lg:px-4">
+          <SidebarSound />
           <NavLink
             to="/settings"
             title="프로필 · 설정"
@@ -344,6 +346,7 @@ function MobileMenu({ user, onClose, onLogout }: { user: Me; onClose: () => void
         </Link>
 
         <ModeSwitchRow />
+        <MenuSoundRow />
 
         <div className="space-y-0.5">
           {PLANNER_NAV.filter((n) => !n.tab).map((n) => (

@@ -5,6 +5,7 @@ import { AccessoryIcon, AnimalArt, PixelArt } from './Pixel'
 import { findAccessoryInfo } from '../lib/accessories'
 import { RARITY_LABEL } from './Items'
 import { COIN, GIFTS } from './rewardSprites'
+import { play } from '../lib/sound'
 
 /**
  * 일일 첫 접속 보상 — 250코인 + 일일 접속 상자 1개 (상자를 열면 액세서리 1개)
@@ -87,6 +88,7 @@ export function DailyReward({
       // 서버 요청과 애니메이션을 동시에 진행하고, 둘 다 끝나면 결과 표시
       const [r] = await Promise.all([claimAndOpen(), animate ? new Promise((res) => window.setTimeout(res, DROP_MS)) : null])
       setResult(r)
+      play('reward')
       setPhase('result')
     } catch (e) {
       setError((e as Error).message)

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { ItemArt, itemName, RarityBadge, type ItemKind } from '../../components/Items'
 import { type DrawResult, type Rarity } from '../../lib/api'
+import { markSoundHint, play, setSound, soundHintPending, startAmbience, startReel, useSound } from '../../lib/sound'
 import './fishing.css'
 
 /* ---------------------------------------------------------------------------
@@ -69,6 +70,39 @@ const box = (cx: number, cy: number, w: number, h: number): CSSProperties => ({
 export function FishingDraw({ title, items, onDone }: { title: string; items: DrawResult[]; onDone: () => void }) {
   const top = topRarity(items)
   const [phase, setPhase] = useState<Phase>('sky')
+  const { on: soundOn } = useSound()
+  const [hint] = useState(soundHintPending)
+  useEffect(() => {
+    if (hint) markSoundHint()
+  }, [hint])
+
+  // 장면별 효과음 (소리가 꺼져 있으면 play 가 아무것도 안 함)
+  useEffect(() => {
+    if (phase === 'wait') {
+      const a = setTimeout(() => play('nibble'), 650)
+      const b = setTimeout(() => play('nibble'), 1150)
+      return () => {
+        clearTimeout(a)
+        clearTimeout(b)
+      }
+    }
+    if (phase === 'bite') play('splash')
+    if (phase === 'pull') {
+      if (top !== 'N') play(`light-${top}`)
+      return startReel()
+    }
+    if (phase === 'surprise') {
+      play('surprise')
+      const t = setTimeout(() => play('fanfare'), 220)
+      return () => clearTimeout(t)
+    }
+    if (phase === 'catch') play('catch')
+    if (phase === 'open') play('tear')
+  }, [phase, top])
+
+  // 밤 호수 분위기 소리 — 카드를 볼 때까지
+  const inCards = phase === 'cards'
+  useEffect(() => (soundOn && !inCards ? startAmbience() : undefined), [soundOn, inCards])
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return onDone()
@@ -233,6 +267,24 @@ export function FishingDraw({ title, items, onDone }: { title: string; items: Dr
 
         {/* SSR: 황금빛 번쩍 */}
         {phase === 'surprise' && <div className="fish-gold-flash pointer-events-none absolute inset-0" />}
+
+        {/* 창 안 위쪽: 소리 안내(왼쪽) · 건너뛰기(오른쪽) */}
+        {hint && !soundOn && (
+          <button
+            type="button"
+            className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-[#2b3560] shadow-pop hover:bg-white"
+            onClick={() => setSound({ on: true })}
+          >
+            🔈 소리를 켜면 더 재밌어요 · 켜기
+          </button>
+        )}
+        <button
+          type="button"
+          className="absolute top-3 right-3 rounded-full bg-black/40 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-black/55"
+          onClick={onDone}
+        >
+          건너뛰기 ›
+        </button>
       </div>
 
       {/* 카드팩 열기 */}
@@ -249,22 +301,22 @@ export function FishingDraw({ title, items, onDone }: { title: string; items: Dr
             <p className={`text-sm font-semibold text-white/90 ${phase === 'pack' ? 'fish-hint' : 'invisible'}`}>
               카드팩을 눌러 열어 보세요
             </p>
+            <button
+              type="button"
+              className={`rounded-full bg-black/40 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-black/55 ${phase === 'pack' ? '' : 'invisible'}`}
+              onClick={(e) => {
+                e.stopPropagation()
+                onDone()
+              }}
+            >
+              결과 바로 보기 ›
+            </button>
           </div>
           {phase === 'open' && <div className="fish-open-flash pointer-events-none absolute inset-0" />}
         </div>
       )}
 
       {phase === 'cards' && <CardViewer items={items} onDone={onDone} />}
-
-      {phase !== 'cards' && (
-        <button
-          type="button"
-          className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 z-10 rounded-full bg-black/35 px-3 py-1.5 text-xs font-semibold text-white hover:bg-black/50"
-          onClick={onDone}
-        >
-          건너뛰기 ›
-        </button>
-      )}
     </div>
   )
 }
@@ -299,6 +351,7 @@ function CardViewer({ items, onDone }: { items: DrawResult[]; onDone: () => void
   const [dragX, setDragX] = useState(0)
   const start = useRef<number | null>(null)
   const r = items[index]
+  useEffect(() => play(r.rarity === 'N' ? 'card' : `card-${r.rarity}`), [index, r.rarity])
 
   const next = useCallback(
     (dir: 'left' | 'right') => {
@@ -384,16 +437,15 @@ function CardViewer({ items, onDone }: { items: DrawResult[]; onDone: () => void
         <p className="text-xs font-semibold text-white/70">
           {index + 1 < items.length ? '탭하거나 옆으로 넘겨서 다음 카드' : '탭해서 결과 모아 보기'}
         </p>
-      </div>
-      {index + 1 < items.length && (
+        {/* 카드 바로 아래 — 남은 카드 건너뛰기 */}
         <button
           type="button"
-          className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 rounded-full bg-black/35 px-3 py-1.5 text-xs font-semibold text-white hover:bg-black/50"
+          className={`rounded-full bg-black/40 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-black/55 ${index + 1 < items.length ? '' : 'invisible'}`}
           onClick={onDone}
         >
           모두 보기 ›
         </button>
-      )}
+      </div>
     </div>
   )
 }
