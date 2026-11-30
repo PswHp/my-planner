@@ -36,7 +36,7 @@ export const GUIDE_STEPS: GuideStep[] = [
   {
     hero: true,
     title: '데일루미에 오신 걸 환영해요!',
-    body: '동물 친구와 함께하는 게임형 플래너예요. 주요 기능을 빠르게 둘러볼게요.',
+    body: '작은 친구 데일루미와 함께하는 게임형 플래너예요. 주요 기능을 빠르게 둘러볼게요.',
   },
   {
     target: 'mode',
@@ -50,8 +50,8 @@ export const GUIDE_STEPS: GuideStep[] = [
   },
   {
     target: 'pet',
-    title: '나의 동물',
-    body: '함께할 동물 친구예요. 키우기 · 꾸미기 기능은 곧 열려요.',
+    title: '나의 데일루미',
+    body: '함께할 작은 친구 데일루미예요. 키우기 · 꾸미기 기능은 곧 열려요.',
   },
   {
     target: 'nav',

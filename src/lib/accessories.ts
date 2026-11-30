@@ -6,14 +6,14 @@ import type { Rarity } from './api'
  *  - public/accessories/<id>.webp      동물 그림과 같은 영역 · 크기(208×256)의 투명 캔버스에 착용 위치대로 그린 것 → 동물 위에 그대로 겹침
  *  - public/accessories/icons/<id>.webp 아이템만 잘라 96×96 정사각에 맞춘 것 (목록 · 보상 화면용)
  */
-export type Slot = 'body' | 'neck' | 'chest' | 'face' | 'head'
+export type Slot = 'body' | 'neck' | 'face' | 'head'
 
 /** 착용 부위 — 이 순서대로 겹쳐 그림 (뒤에 있을수록 위) */
-export const SLOTS: Slot[] = ['body', 'neck', 'chest', 'face', 'head']
-export const SLOT_LABEL: Record<Slot, string> = { head: '머리', face: '얼굴', neck: '목', body: '몸', chest: '가슴' }
+export const SLOTS: Slot[] = ['body', 'neck', 'face', 'head']
+export const SLOT_LABEL: Record<Slot, string> = { head: '머리', face: '얼굴', neck: '목', body: '몸' }
 
 /** 화면에 보여주는 부위 순서 (위에서 아래로) */
-export const SLOT_DISPLAY: Slot[] = ['head', 'face', 'neck', 'body', 'chest']
+export const SLOT_DISPLAY: Slot[] = ['head', 'face', 'neck', 'body']
 
 export interface AccessoryInfo {
   id: string
@@ -29,10 +29,10 @@ export interface AccessoryInfo {
 export const ACCESSORIES: AccessoryInfo[] = [
   { id: 'round_glasses', name: '둥근 안경', rarity: 'N', slot: 'face', species: null },
   { id: 'square_glasses', name: '사각 안경', rarity: 'N', slot: 'face', species: null },
-  { id: 'leaf_pin', name: '나뭇잎 핀', rarity: 'N', slot: 'chest', species: null },
+  { id: 'leaf_pin', name: '나뭇잎 핀', rarity: 'N', slot: 'neck', species: null },
   { id: 'bow_tie', name: '나비넥타이', rarity: 'N', slot: 'neck', species: null },
-  { id: 'star_pin', name: '별 핀', rarity: 'R', slot: 'chest', species: null },
-  { id: 'heart_pin', name: '하트 핀', rarity: 'R', slot: 'chest', species: null },
+  { id: 'star_pin', name: '별 핀', rarity: 'R', slot: 'neck', species: null },
+  { id: 'heart_pin', name: '하트 핀', rarity: 'R', slot: 'neck', species: null },
   { id: 'flower_clip', name: '꽃핀', rarity: 'R', slot: 'head', species: null },
   { id: 'bandana', name: '반다나', rarity: 'R', slot: 'neck', species: null },
   { id: 'sunglasses', name: '선글라스', rarity: 'SR', slot: 'face', species: null },

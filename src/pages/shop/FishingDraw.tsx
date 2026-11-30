@@ -430,7 +430,7 @@ function CardViewer({ items, onDone }: { items: DrawResult[]; onDone: () => void
           <span className="text-lg font-extrabold">{itemName(r.kind, r.id)}</span>
           <span className="flex items-center gap-1.5">
             <RarityBadge rarity={r.rarity} />
-            <span className="text-xs text-ink-subtle">{r.kind === 'animal' ? '동물' : '액세서리'}</span>
+            <span className="text-xs text-ink-subtle">{r.kind === 'animal' ? '데일루미' : '액세서리'}</span>
           </span>
           {r.duplicate && <span className="text-sm font-semibold text-point-orange-ink">+{r.coins}코인</span>}
         </div>

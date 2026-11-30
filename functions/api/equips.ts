@@ -14,7 +14,7 @@ export const onRequestPut: Handler = async ({ env, request, data }) => {
   const uid = data.user.id
   const { results: animalRows } = await animalsQuery(env.DB, uid).all<{ animal_id: string }>()
   if (typeof body.animal !== 'string' || !ownedAnimalIds(animalRows).includes(body.animal)) {
-    throw new HttpError(400, 'animal: 고를 수 없는 동물입니다.')
+    throw new HttpError(400, 'animal: 고를 수 없는 데일루미입니다.')
   }
   if (typeof body.slot !== 'string' || !SLOTS.includes(body.slot as Slot)) throw new HttpError(400, 'slot: 알 수 없는 부위입니다.')
 
@@ -24,7 +24,7 @@ export const onRequestPut: Handler = async ({ env, request, data }) => {
     const acc = typeof body.accessory === 'string' ? findAccessory(body.accessory) : undefined
     if (!acc) throw new HttpError(400, 'accessory: 알 수 없는 액세서리입니다.')
     if (acc.slot !== body.slot) throw new HttpError(400, 'accessory: 이 부위에 착용할 수 없는 액세서리입니다.')
-    if (!canWear(acc, body.animal)) throw new HttpError(400, 'accessory: 이 동물은 착용할 수 없는 액세서리입니다.')
+    if (!canWear(acc, body.animal)) throw new HttpError(400, 'accessory: 이 데일루미는 착용할 수 없는 액세서리입니다.')
     // 갖고 있을 때만 저장 (확인과 저장을 한 문장으로)
     const r = await env.DB.prepare(
       `INSERT INTO user_equips (user_id, animal, slot, accessory_id)

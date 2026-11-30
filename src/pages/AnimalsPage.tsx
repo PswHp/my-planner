@@ -13,10 +13,10 @@ export default function AnimalsPage({ user, onUserPatch }: { user: Me; onUserPat
 
   return (
     <div>
-      <PageHeader title="나의 동물" description="동물을 고르고 꾸며요. 언제든 바꿀 수 있어요." />
+      <PageHeader title="나의 데일루미" description="데일루미를 고르고 꾸며요. 언제든 바꿀 수 있어요." />
 
       {/* 지금 함께하는 동물 */}
-      <section className="card mb-5 flex flex-col overflow-hidden p-0 sm:flex-row" aria-label="지금 함께하는 동물">
+      <section className="card mb-5 flex flex-col overflow-hidden p-0 sm:flex-row" aria-label="지금 함께하는 데일루미">
         <div className="relative h-48 bg-gradient-to-b from-sky to-sky-end sm:h-56 sm:w-[46%] sm:shrink-0">
           <PixelArt sprite={CLOUD} scale={3} className="absolute top-5 left-[14%] opacity-90 dark:!opacity-25" />
           <PixelArt sprite={CLOUD} scale={2} className="absolute top-10 right-[12%] opacity-80 dark:!opacity-20" />
@@ -36,7 +36,7 @@ export default function AnimalsPage({ user, onUserPatch }: { user: Me; onUserPat
           </div>
         </div>
         <div className="flex flex-1 flex-col justify-center gap-2 p-5 sm:p-6">
-          <p className="text-xs font-semibold text-ink-muted">지금 함께하는 동물</p>
+          <p className="text-xs font-semibold text-ink-muted">지금 함께하는 데일루미</p>
           <p className="text-3xl font-extrabold tracking-tight text-brand">{current.name}</p>
           <div>
             <RarityBadge rarity={current.rarity} />

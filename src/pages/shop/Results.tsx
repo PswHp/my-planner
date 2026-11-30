@@ -41,7 +41,7 @@ export function ResultsModal({
             <span className="text-[11px] leading-tight font-bold">{itemName(r.kind, r.id)}</span>
             <span className="flex flex-wrap items-center justify-center gap-1">
               <RarityBadge rarity={r.rarity} small />
-              <span className="text-[10px] text-ink-subtle">{r.kind === 'animal' ? '동물' : '액세서리'}</span>
+              <span className="text-[10px] text-ink-subtle">{r.kind === 'animal' ? '데일루미' : '액세서리'}</span>
             </span>
             {r.duplicate && <span className="text-[11px] font-semibold text-point-orange-ink">+{r.coins}코인</span>}
             {isPlaceholder(r.kind, r.id) && <span className="text-[9px] text-ink-subtle">임시 그림</span>}

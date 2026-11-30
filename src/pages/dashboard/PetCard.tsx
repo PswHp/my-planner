@@ -31,7 +31,7 @@ export function PetCard({
   ]
 
   return (
-    <section className={`card flex gap-3 p-3 sm:gap-4 ${className}`} aria-label="나의 동물 (미리보기)" data-tour="pet">
+    <section className={`card flex gap-3 p-3 sm:gap-4 ${className}`} aria-label="나의 데일루미 (미리보기)" data-tour="pet">
       {/* 장면 */}
       <div className="relative min-h-[210px] w-[42%] shrink-0 overflow-hidden rounded-[14px] bg-gradient-to-b from-sky to-sky-end sm:min-h-[236px] sm:w-[46%]">
         <PixelArt sprite={CLOUD} scale={3} className="dark:!opacity-25 absolute top-4 left-[18%] opacity-90" />
@@ -63,7 +63,7 @@ export function PetCard({
       {/* 정보 */}
       <div className="flex min-w-0 flex-1 flex-col py-1 pr-1">
         <div className="flex flex-wrap items-center gap-1.5">
-          <h2 className="text-[15px] font-bold">나의 동물</h2>
+          <h2 className="text-[15px] font-bold">나의 데일루미</h2>
           <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning">미리보기</span>
         </div>
 
@@ -111,7 +111,7 @@ export function PetCard({
           ))}
         </div>
         <p className="mt-2 text-[11px] leading-snug text-ink-subtle">
-          꾸미기에서 동물을 바꿀 수 있어요. 이름 · 레벨 · 경험치는 아직 예시예요.
+          꾸미기에서 데일루미를 바꿀 수 있어요. 이름 · 레벨 · 경험치는 아직 예시예요.
         </p>
       </div>
       {decorating && (

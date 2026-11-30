@@ -10,7 +10,8 @@ import { addCoins, balanceQuery, conflict, createOp, grantStatements, loadOwned,
  */
 export const onRequestPost: Handler = async ({ env, request, data }) => {
   const body = await readJson(request)
-  if (typeof body.animal !== 'string' || !PITY_CHOICES.includes(body.animal)) throw new HttpError(400, 'animal: 고를 수 없는 동물입니다.')
+  if (typeof body.animal !== 'string' || !PITY_CHOICES.includes(body.animal))
+    throw new HttpError(400, 'animal: 고를 수 없는 데일루미입니다.')
   const db = env.DB
   const uid = data.user.id
   const opId = randomToken(16)
@@ -24,6 +25,6 @@ export const onRequestPost: Handler = async ({ env, request, data }) => {
     balanceQuery(db, opId, uid),
   ])
   const balance = out[out.length - 1].results[0] as Balance
-  if (!balance.ok) return conflict(`SSR 동물 선택은 누적 ${PITY_TARGET}회부터 할 수 있어요.`, { balance })
+  if (!balance.ok) return conflict(`SSR 데일루미 선택은 누적 ${PITY_TARGET}회부터 할 수 있어요.`, { balance })
   return json({ result, balance })
 }

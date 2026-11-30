@@ -8,9 +8,9 @@ export const RARITIES: Rarity[] = ['N', 'R', 'SR', 'SSR']
 /** 기준 시간대 (날짜 · 주가 바뀌는 기준) */
 export const TIME_ZONE = 'Asia/Seoul'
 
-/** 착용 부위 — 부위마다 하나씩 착용 (그리는 순서: 몸 → 목 → 가슴 → 얼굴 → 머리) */
-export type Slot = 'body' | 'neck' | 'chest' | 'face' | 'head'
-export const SLOTS: Slot[] = ['body', 'neck', 'chest', 'face', 'head']
+/** 착용 부위 — 부위마다 하나씩 착용 (그리는 순서: 몸 → 목 → 얼굴 → 머리) */
+export type Slot = 'body' | 'neck' | 'face' | 'head'
+export const SLOTS: Slot[] = ['body', 'neck', 'face', 'head']
 
 export interface Accessory {
   id: string
@@ -53,7 +53,7 @@ export const ACCESSORIES: Accessory[] = [
     id: 'leaf_pin',
     name: '나뭇잎 핀',
     rarity: 'N',
-    slot: 'chest',
+    slot: 'neck',
     species: null,
     pool: true,
     description: '오늘도 자라는 중! 나뭇잎 배지예요.',
@@ -68,12 +68,12 @@ export const ACCESSORIES: Accessory[] = [
     description: '특별한 날을 위한 나비넥타이예요.',
   },
   // R
-  { id: 'star_pin', name: '별 핀', rarity: 'R', slot: 'chest', species: null, pool: true, description: '반짝반짝 빛나는 별 배지예요.' },
+  { id: 'star_pin', name: '별 핀', rarity: 'R', slot: 'neck', species: null, pool: true, description: '반짝반짝 빛나는 별 배지예요.' },
   {
     id: 'heart_pin',
     name: '하트 핀',
     rarity: 'R',
-    slot: 'chest',
+    slot: 'neck',
     species: null,
     pool: true,
     description: '마음을 담은 작은 하트 배지예요.',

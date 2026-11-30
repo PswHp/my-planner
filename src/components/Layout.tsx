@@ -81,8 +81,8 @@ const NAV: NavItem[] = [
   },
   {
     to: '/animals',
-    label: '나의 동물',
-    short: '동물',
+    label: '나의 데일루미',
+    short: '데일루미',
     icon: <PawIcon />,
     tab: false,
     game: true,

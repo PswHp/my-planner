@@ -64,7 +64,7 @@ export function GachaPanel({
             <h2 id="coin-box-title" className="text-lg font-bold">
               코인 상자
             </h2>
-            <p className="text-sm text-ink-muted">동물 친구 또는 액세서리가 하나 나와요. 이미 가진 것이 나오면 코인으로 돌려드려요.</p>
+            <p className="text-sm text-ink-muted">데일루미 또는 액세서리가 하나 나와요. 이미 가진 것이 나오면 코인으로 돌려드려요.</p>
           </div>
         </div>
 
@@ -78,7 +78,7 @@ export function GachaPanel({
           <button type="button" className="btn-primary min-h-14 flex-col gap-0.5" disabled={!!busy} onClick={() => draw(10)}>
             <span className="text-[15px] font-bold">{busy === 10 ? '여는 중…' : '10회 뽑기'}</span>
             <span className="flex items-center gap-1 text-xs opacity-90">
-              <PixelArt sprite={COIN} scale={2} /> {DRAW_PRICE[10].toLocaleString()}코인 · 동물 1마리 이상
+              <PixelArt sprite={COIN} scale={2} /> {DRAW_PRICE[10].toLocaleString()}코인 · 데일루미 1마리 이상
             </span>
           </button>
         </div>
@@ -88,7 +88,7 @@ export function GachaPanel({
         <div className="mt-5 rounded-card bg-surface-muted p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-bold">
-              SSR 동물 선택까지{' '}
+              SSR 데일루미 선택까지{' '}
               <span className="text-brand tabular-nums">
                 {progress}/{PITY_TARGET}회
               </span>
@@ -101,7 +101,7 @@ export function GachaPanel({
             aria-valuenow={progress}
             aria-valuemin={0}
             aria-valuemax={PITY_TARGET}
-            aria-label="SSR 동물 선택까지"
+            aria-label="SSR 데일루미 선택까지"
           >
             <span style={{ width: `${(progress / PITY_TARGET) * 100}%` }} />
           </div>
@@ -109,7 +109,7 @@ export function GachaPanel({
             코인 상자를 {PITY_TARGET}번 열 때마다 달빛 고양이 · 별빛 토끼 중 하나를 골라 받아요. 남은 횟수는 이어져요.
           </p>
           <button type="button" className="btn-primary mt-3 w-full" disabled={picks < 1} onClick={() => setPicking(true)}>
-            SSR 동물 선택
+            SSR 데일루미 선택
           </button>
         </div>
       </section>
@@ -153,7 +153,7 @@ export function GachaPanel({
           onClose={() => setPicking(false)}
           onPicked={(out) => {
             setPicking(false)
-            onResult('SSR 동물 선택', out, out.results[0].duplicate ? [] : [out.results[0].id])
+            onResult('SSR 데일루미 선택', out, out.results[0].duplicate ? [] : [out.results[0].id])
           }}
         />
       )}
@@ -182,7 +182,7 @@ function OddsCard() {
             <tr>
               <th className="py-1 text-left font-semibold">등급</th>
               <th className="py-1 text-right font-semibold">액세서리</th>
-              <th className="py-1 text-right font-semibold">동물</th>
+              <th className="py-1 text-right font-semibold">데일루미</th>
             </tr>
           </thead>
           <tbody>
@@ -206,7 +206,7 @@ function OddsCard() {
           </tbody>
         </table>
         <p className="mt-2 text-[11px] leading-relaxed text-ink-subtle">
-          10회 뽑기에서 10개가 모두 액세서리면 마지막 결과를 동물로 바꿔 드려요(N·R·SR·SSR = 21:6:2:1).
+          10회 뽑기에서 10개가 모두 액세서리면 마지막 결과를 데일루미로 바꿔 드려요(N·R·SR·SSR = 21:6:2:1).
         </p>
       </details>
       <details className="mt-3">
@@ -221,7 +221,7 @@ function OddsCard() {
               <th className="py-1 text-left font-semibold">등급</th>
               <th className="py-1 text-right font-semibold">일일 상자</th>
               <th className="py-1 text-right font-semibold">코인 상자 액세서리</th>
-              <th className="py-1 text-right font-semibold">코인 상자 동물</th>
+              <th className="py-1 text-right font-semibold">코인 상자 데일루미</th>
             </tr>
           </thead>
           <tbody>
@@ -256,8 +256,10 @@ function SsrPickModal({ owned, onClose, onPicked }: { owned: string[]; onClose: 
     }
   }
   return (
-    <Modal title="SSR 동물 선택" onClose={onClose}>
-      <p className="mb-3 text-sm text-ink-muted">함께할 SSR 동물을 골라 주세요. 누적 횟수는 {PITY_TARGET}회만 빠지고 나머지는 남아요.</p>
+    <Modal title="SSR 데일루미 선택" onClose={onClose}>
+      <p className="mb-3 text-sm text-ink-muted">
+        함께할 SSR 데일루미를 골라 주세요. 누적 횟수는 {PITY_TARGET}회만 빠지고 나머지는 남아요.
+      </p>
       <ul className="grid grid-cols-2 gap-3">
         {PITY_CHOICES.map((id) => {
           const have = owned.includes(id)

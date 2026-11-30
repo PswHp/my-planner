@@ -240,7 +240,9 @@ export function Logo({ compact = false, subtitle = false }: { compact?: boolean;
       {!compact && (
         <span className="min-w-0 leading-tight">
           <span className="block text-[19px] font-extrabold tracking-tight text-brand">Dailumi</span>
-          {subtitle && <span className="mt-0.5 block text-[11px] leading-snug text-ink-subtle">동물 친구와 함께하는 게임형 플래너</span>}
+          {subtitle && (
+            <span className="mt-0.5 block text-[11px] leading-snug text-ink-subtle">작은 친구 데일루미와 함께하는 게임형 플래너</span>
+          )}
         </span>
       )}
     </span>

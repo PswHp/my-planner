@@ -47,7 +47,7 @@ export default function ShopPage({ user, onUserPatch }: { user: Me; onUserPatch:
 
   return (
     <div>
-      <PageHeader title="상점" description="코인으로 상자를 열고, 동물 친구와 액세서리를 모아요." />
+      <PageHeader title="상점" description="코인으로 상자를 열고, 데일루미와 액세서리를 모아요." />
 
       {/* 지갑 */}
       <section className="card mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 p-4" aria-label="보유 재화">

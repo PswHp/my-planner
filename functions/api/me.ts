@@ -64,7 +64,7 @@ export const onRequestPatch: Handler = async ({ env, request, data }) => {
   const body = await readJson(request)
   const { results } = await animalsQuery(env.DB, data.user.id).all<{ animal_id: string }>()
   if (typeof body.animal !== 'string' || !ownedAnimalIds(results).includes(body.animal)) {
-    throw new HttpError(400, 'animal: 고를 수 없는 동물입니다.')
+    throw new HttpError(400, 'animal: 고를 수 없는 데일루미입니다.')
   }
   await env.DB.prepare('UPDATE users SET animal = ? WHERE id = ?').bind(body.animal, data.user.id).run()
   return json({ animal: body.animal })

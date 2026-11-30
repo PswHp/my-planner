@@ -72,8 +72,7 @@ describe('액세서리 도감', () => {
     })
     assert.deepEqual((res.body as { bySlot: unknown }).bySlot, {
       body: { owned: 0, total: 1 },
-      neck: { owned: 0, total: 3 },
-      chest: { owned: 0, total: 3 },
+      neck: { owned: 0, total: 6 },
       face: { owned: 0, total: 3 },
       head: { owned: 0, total: 3 },
     })
@@ -169,9 +168,9 @@ describe('액세서리 착용 (PUT /api/equips)', () => {
     ].find((id) => !owned.has(id))!
     const slotOf: Record<string, string> = {
       flower_clip: 'head',
-      heart_pin: 'chest',
-      leaf_pin: 'chest',
-      star_pin: 'chest',
+      heart_pin: 'neck',
+      leaf_pin: 'neck',
+      star_pin: 'neck',
       bandana: 'neck',
       scarf: 'neck',
       square_glasses: 'face',

@@ -173,14 +173,14 @@ const FEATURES: { title: string; text: string; art: ReactNode; wide?: boolean }[
   { title: '일정 관리', text: '한 달을 한눈에. 반복 일정도 요일만 고르면 한 번에 추가돼요.', art: <MiniCalendar /> },
   { title: '타임 블록', text: '하루를 시간 단위로 나눠 계획해요. 일정과 자동으로 연결돼요.', art: <MiniBlocks /> },
   { title: '할 일 목록', text: '오늘 · 내일 · 이번 주로 알아서 정리되고, 끝내면 체크!', art: <MiniTasks /> },
-  { title: '매일 접속 보상', text: '하루 한 번 선물 상자를 열어 코인과 동물 친구 액세서리를 모아요.', art: <MiniReward /> },
+  { title: '매일 접속 보상', text: '하루 한 번 선물 상자를 열어 코인과 데일루미 액세서리를 모아요.', art: <MiniReward /> },
   { title: '통계', text: '이번 주에 얼마나 해냈는지 그래프로 돌아봐요.', art: <MiniStats /> },
 ]
 
 const STEPS: [string, string, string][] = [
   ['📝', '계획하기', '일정 · 할 일 · 시간 블록으로 하루를 짜요'],
   ['✅', '해내기', '하나씩 체크하며 오늘을 채워요'],
-  ['🎁', '보상 받기', '매일 선물을 열고 동물 친구를 꾸며요'],
+  ['🎁', '보상 받기', '매일 선물을 열고 데일루미를 꾸며요'],
 ]
 
 export default function LoginPage() {
@@ -208,7 +208,7 @@ export default function LoginPage() {
               {SITE.tagline}
             </p>
             <h1 className="mt-4 text-[34px] leading-[1.2] font-extrabold tracking-tight text-ink md:text-5xl md:leading-[1.15]">
-              동물 친구와 함께
+              데일루미와 함께
               <br />
               <span className="text-brand">하루를 계획</span>해요
             </h1>
@@ -263,10 +263,10 @@ export default function LoginPage() {
                 <AnimalArt animal="cat" height={66} className="animate-bob" />
               </div>
               <h3 className="text-base font-bold">
-                동물 수집 · 꾸미기{' '}
+                데일루미 수집 · 꾸미기{' '}
                 <span className="ml-1 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-ink-subtle">준비 중</span>
               </h3>
-              <p className="text-sm leading-relaxed text-ink-muted">다양한 동물 친구를 모으고, 모은 액세서리로 꾸밀 수 있게 될 거예요.</p>
+              <p className="text-sm leading-relaxed text-ink-muted">다양한 데일루미를 모으고, 모은 액세서리로 꾸밀 수 있게 될 거예요.</p>
             </article>
           </div>
         </section>

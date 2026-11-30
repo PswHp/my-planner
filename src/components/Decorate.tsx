@@ -132,7 +132,7 @@ function AnimalsTab({
         const list = ANIMALS.filter((a) => a.rarity === rarity)
         const have = list.filter((a) => owned.includes(a.id)).length
         return (
-          <section key={rarity} aria-label={`${RARITY_LABEL[rarity]} 등급 동물`}>
+          <section key={rarity} aria-label={`${RARITY_LABEL[rarity]} 등급 데일루미`}>
             <div className="mb-2 flex items-center gap-2">
               <RarityBadge rarity={rarity} />
               <span className="text-xs text-ink-subtle">
@@ -163,7 +163,7 @@ function AnimalsTab({
                 ))}
               </ul>
             ) : (
-              <SoonCard className="h-16">더 특별한 동물 친구들이 곧 찾아와요</SoonCard>
+              <SoonCard className="h-16">더 특별한 데일루미들이 곧 찾아와요</SoonCard>
             )}
           </section>
         )
@@ -376,7 +376,7 @@ function BackgroundsTab({ animal, outfit }: { animal: string; outfit: string[] }
   return (
     <div className="space-y-4">
       <p className="rounded-control bg-surface-muted px-3 py-2.5 text-xs leading-relaxed text-ink-muted">
-        동물이 지내는 풍경을 바꿀 수 있게 될 거예요. 지금은 <b className="text-ink">맑은 낮</b> 배경만 쓸 수 있어요.
+        데일루미가 지내는 풍경을 바꿀 수 있게 될 거예요. 지금은 <b className="text-ink">맑은 낮</b> 배경만 쓸 수 있어요.
       </p>
       <ul className="grid grid-cols-2 gap-2.5">
         {BACKGROUNDS.map((bg) => (
@@ -413,7 +413,7 @@ function BackgroundsTab({ animal, outfit }: { animal: string; outfit: string[] }
 --------------------------------------------------------------------------- */
 type Tab = 'animals' | 'accessories' | 'backgrounds'
 const TABS: [Tab, string][] = [
-  ['animals', '동물'],
+  ['animals', '데일루미'],
   ['accessories', '액세서리'],
   ['backgrounds', '배경'],
 ]
