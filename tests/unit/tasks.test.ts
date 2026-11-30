@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Task } from '../../src/lib/api.ts'
-import { tasksDueOn, undatedOpenTasks } from '../../src/lib/tasks.ts'
+import { datedTasksForToday, dueLabel, tasksDueOn, undatedOpenTasks } from '../../src/lib/tasks.ts'
 
 const task = (id: string, over: Partial<Task> = {}): Task => ({
   id,
@@ -43,4 +43,34 @@ test('원래 배열은 바꾸지 않음', () => {
   tasksDueOn(tasks, '2030-01-05')
   undatedOpenTasks(tasks)
   assert.deepEqual(ids(tasks), before)
+})
+
+test('오늘 볼 때의 기한 있는 할 일: 지난 일 → 오늘 → 다가오는 일 → 오늘 완료한 일', () => {
+  const list = [
+    ...tasks,
+    task('nextMonth', { due_date: '2030-02-03' }),
+    task('laterHigh', { due_date: '2030-01-06', priority: 3 }),
+    task('oldOverdue', { due_date: '2030-01-01' }),
+    task('doneLater', { due_date: '2030-01-06', done: 1 }),
+  ]
+  assert.deepEqual(ids(datedTasksForToday(list, '2030-01-05')), [
+    'oldOverdue',
+    'overdue',
+    'high',
+    'low',
+    'none',
+    'laterHigh',
+    'later',
+    'nextMonth',
+    'doneHigh',
+  ])
+})
+
+test('마감 표시', () => {
+  const today = '2030-12-30'
+  assert.deepEqual(dueLabel('2030-12-27', today), { text: '3일 지남', tone: 'overdue' })
+  assert.deepEqual(dueLabel('2030-12-30', today), { text: '오늘까지', tone: 'today' })
+  assert.deepEqual(dueLabel('2030-12-31', today), { text: '내일까지', tone: 'soon' })
+  assert.deepEqual(dueLabel('2031-01-03', today), { text: '1월 3일까지', tone: 'soon' })
+  assert.deepEqual(dueLabel('2031-02-14', today), { text: '2월 14일까지', tone: 'later' })
 })

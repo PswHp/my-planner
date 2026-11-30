@@ -19,7 +19,7 @@ import { api, COLOR_HEX, type CalendarEvent, type Me, type Task, type User } fro
 import { findAnimal } from '../lib/animals'
 import { DecorateModal } from '../components/Decorate'
 import { fmt, parseDate, toDateStr, toDateTimeStr, todayStr } from '../lib/date'
-import { tasksDueOn, undatedOpenTasks } from '../lib/tasks'
+import { datedTasksForToday, dueLabel, tasksDueOn, undatedOpenTasks } from '../lib/tasks'
 import { PREVIEW_PET } from '../lib/preview'
 import { EventModal } from '../components/EventModal'
 import { Guide } from '../components/Guide'
@@ -95,7 +95,11 @@ export default function DashboardPage({
   }
 
   // 선택한 날이 마감인 할 일만 (기한 지난 할 일은 대시보드에 표시하지 않음)
-  const dayTasks = useMemo(() => tasksDueOn(tasks, selected), [tasks, selected])
+  // 오늘을 볼 때는 기한이 지난 일 · 다가오는 일도 함께, 다른 날을 볼 때는 그날 마감인 일만
+  const dayTasks = useMemo(
+    () => (selected === today ? datedTasksForToday(tasks, today) : tasksDueOn(tasks, selected)),
+    [tasks, selected, today],
+  )
 
   // 기한 없는 미완료 할 일 — 오늘을 보고 있을 때만 함께 표시
   const undatedTasks = useMemo(() => (selected === today ? undatedOpenTasks(tasks) : []), [tasks, selected, today])
@@ -381,10 +385,16 @@ function TodayTasks({
   /** 기한 없는 미완료 할 일 (오늘일 때만) */
   undated: Task[]
 }) {
+  const isToday = date === today
   const done = tasks.filter((t) => t.done).length
-  const label = date === today ? '오늘의 할 일' : `${fmt(parseDate(date), 'M월 d일')} 할 일`
-  // 기한 표시: 오늘이면 '오늘까지', 아니면 '12월 3일까지'
-  const dueText = date === today ? '오늘까지' : `${fmt(parseDate(date), 'M월 d일')}까지`
+  const remaining = tasks.length - done + undated.length
+  const label = isToday ? '오늘의 할 일' : `${fmt(parseDate(date), 'M월 d일')} 할 일`
+  const TONE = {
+    overdue: 'bg-danger text-on-danger',
+    today: 'bg-danger-soft text-danger',
+    soon: 'bg-point-orange-soft text-point-orange-ink',
+    later: 'bg-point-blue-soft text-point-blue-ink',
+  } as const
 
   return (
     <section className={`card flex flex-col p-5 ${className}`}>
@@ -394,7 +404,7 @@ function TodayTasks({
         </span>
         {label}
         <span className="ml-auto text-sm font-bold text-brand-ink">
-          {done} / {tasks.length} 완료
+          {isToday ? (remaining > 0 ? `${remaining}개 남음` : '모두 완료!') : `${done} / ${tasks.length} 완료`}
         </span>
       </h2>
 
@@ -421,13 +431,16 @@ function TodayTasks({
                     {t.done ? (
                       <span className="shrink-0 text-[11px] font-semibold text-ink-subtle">완료</span>
                     ) : (
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                          date === today ? 'bg-danger-soft text-danger' : 'bg-point-blue-soft text-point-blue-ink'
-                        }`}
-                      >
-                        {dueText}
-                      </span>
+                      (() => {
+                        const due = dueLabel(t.due_date!, today)
+                        return (
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${TONE[due.tone]}`}
+                          >
+                            {due.text}
+                          </span>
+                        )
+                      })()
                     )}
                   </li>
                 ))}
