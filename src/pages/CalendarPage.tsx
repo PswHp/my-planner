@@ -4,7 +4,6 @@ import { DayBlocks, DayTasks } from '../components/CalendarDayPanels'
 import { EventModal } from '../components/EventModal'
 import { useDataChanged, useQuickAddDate } from '../lib/quickAdd'
 import { ChevronLeft, ChevronRight, RepeatIcon } from '../components/Icons'
-import { PageHeader } from '../components/Layout'
 import { api, COLOR_HEX, type CalendarEvent, type Task, type TimeBlock } from '../lib/api'
 import { fmt, parseDate, toDateStr, todayStr } from '../lib/date'
 import { tasksDueOn, undatedOpenTasks } from '../lib/tasks'
@@ -83,25 +82,39 @@ export default function CalendarPage() {
 
   return (
     <div>
-      <PageHeader title={fmt(month, 'yyyy년 M월')}>
-        <div className="flex items-center rounded-control border border-line bg-surface p-0.5 shadow-card">
-          <button className="btn-ghost btn-icon min-h-9" onClick={() => setMonth(addMonths(month, -1))} aria-label="이전 달">
+      {/* 달 이동: 화살표가 제목 바로 양옆에 붙어 있어 "이 달을 넘긴다"는 게 바로 보이게 */}
+      <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex items-center gap-1">
+          <button
+            className="btn-ghost btn-icon min-h-9"
+            onClick={() => setMonth(addMonths(month, -1))}
+            aria-label="이전 달"
+            title={`${fmt(addMonths(month, -1), 'M월')}로`}
+          >
             <ChevronLeft />
           </button>
+          <h1 className="min-w-[7.5em] text-center text-[22px] font-bold tracking-tight tabular-nums md:text-2xl">
+            {fmt(month, 'yyyy년 M월')}
+          </h1>
           <button
-            className="btn-ghost min-h-9 px-3"
-            onClick={() => {
-              setMonth(startOfMonth(new Date()))
-              setSelected(todayStr())
-            }}
+            className="btn-ghost btn-icon min-h-9"
+            onClick={() => setMonth(addMonths(month, 1))}
+            aria-label="다음 달"
+            title={`${fmt(addMonths(month, 1), 'M월')}로`}
           >
-            오늘
-          </button>
-          <button className="btn-ghost btn-icon min-h-9" onClick={() => setMonth(addMonths(month, 1))} aria-label="다음 달">
             <ChevronRight />
           </button>
         </div>
-      </PageHeader>
+        <button
+          className="btn-secondary min-h-9 px-3 text-sm"
+          onClick={() => {
+            setMonth(startOfMonth(new Date()))
+            setSelected(todayStr())
+          }}
+        >
+          {isSameMonth(month, new Date()) ? '오늘' : '이번 달로'}
+        </button>
+      </div>
 
       {error && <p className="alert-error mb-4">{error}</p>}
 
