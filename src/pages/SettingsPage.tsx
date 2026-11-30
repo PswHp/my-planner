@@ -27,7 +27,7 @@ export default function SettingsPage({ user, onSignedOut }: { user: User; onSign
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="space-y-5">
       <PageHeader title="프로필 · 설정" description="계정 정보와 내 데이터를 관리합니다" />
 
       {/* 프로필 — 향후 캐릭터/꾸미기 영역을 이 카드에 확장 */}
