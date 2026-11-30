@@ -5,6 +5,7 @@ import { EventModal } from '../components/EventModal'
 import { useDataChanged, useQuickAddDate } from '../lib/quickAdd'
 import { ChevronDown, ChevronLeft, ChevronRight, RepeatIcon } from '../components/Icons'
 import { MonthPickerDialog } from '../components/DateTimePicker'
+import { PageHeader } from '../components/Layout'
 import { api, COLOR_HEX, type CalendarEvent, type Task, type TimeBlock } from '../lib/api'
 import { fmt, parseDate, toDateStr, todayStr } from '../lib/date'
 import { tasksDueOn, undatedOpenTasks } from '../lib/tasks'
@@ -101,55 +102,7 @@ export default function CalendarPage() {
 
   return (
     <div>
-      {/* 달 이동: 화살표가 제목 바로 양옆에 붙어 있어 "이 달을 넘긴다"는 게 바로 보이게 */}
-      <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex items-center gap-1">
-          <button
-            className="btn-ghost btn-icon min-h-9"
-            onClick={() => setMonth(addMonths(month, -1))}
-            aria-label="이전 달"
-            title={`${fmt(addMonths(month, -1), 'M월')}로`}
-          >
-            <ChevronLeft />
-          </button>
-          <h1>
-            {/* 누르면 연도 · 월을 골라 바로 이동 */}
-            <button
-              type="button"
-              onClick={() => setPickingMonth(true)}
-              aria-haspopup="dialog"
-              aria-label={`${fmt(month, 'yyyy년 M월')}, 연도와 월 선택`}
-              className="flex min-h-9 min-w-[7.5em] cursor-pointer items-center justify-center gap-1 rounded-control px-2 text-[22px] font-bold tracking-tight tabular-nums transition hover:bg-surface-hover md:text-2xl"
-            >
-              {fmt(month, 'yyyy년 M월')}
-              <span className="text-ink-muted [&>svg]:h-4 [&>svg]:w-4">
-                <ChevronDown />
-              </span>
-            </button>
-          </h1>
-          <button
-            className="btn-ghost btn-icon min-h-9"
-            onClick={() => setMonth(addMonths(month, 1))}
-            aria-label="다음 달"
-            title={`${fmt(addMonths(month, 1), 'M월')}로`}
-          >
-            <ChevronRight />
-          </button>
-        </div>
-        {/* 다른 달을 보고 있을 때만 — 한 번에 오늘로 돌아오기 */}
-        {!isSameMonth(month, new Date()) && (
-          <button
-            type="button"
-            className="min-h-9 animate-fade-in cursor-pointer rounded-full bg-brand-soft px-3.5 text-xs font-semibold text-brand-ink transition hover:bg-brand hover:text-on-brand"
-            onClick={() => {
-              setMonth(startOfMonth(new Date()))
-              setSelected(todayStr())
-            }}
-          >
-            오늘
-          </button>
-        )}
-      </div>
+      <PageHeader title="일정 관리" />
       {pickingMonth && (
         <MonthPickerDialog
           value={month}
@@ -166,6 +119,55 @@ export default function CalendarPage() {
       <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
         {/* 월간 그리드 */}
         <div className="card self-start overflow-hidden touch-pan-y" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
+          {/* 달 이동 — 달력 카드 맨 위에 붙여서 "이 달력을 넘기는 버튼"인 게 바로 보이게 */}
+          <div className="relative flex items-center justify-center gap-1 border-b border-line px-2 py-2">
+            <button
+              type="button"
+              className="btn-ghost btn-icon min-h-9 rounded-full"
+              onClick={() => setMonth(addMonths(month, -1))}
+              aria-label="이전 달"
+              title={`${fmt(addMonths(month, -1), 'M월')}로`}
+            >
+              <ChevronLeft />
+            </button>
+            <h2>
+              {/* 누르면 연도 · 월을 골라 바로 이동 */}
+              <button
+                type="button"
+                onClick={() => setPickingMonth(true)}
+                aria-haspopup="dialog"
+                aria-label={`${fmt(month, 'yyyy년 M월')}, 연도와 월 선택`}
+                className="flex min-h-9 min-w-[8em] cursor-pointer items-center justify-center gap-1 rounded-full px-3 text-[17px] font-bold tracking-tight tabular-nums transition hover:bg-surface-hover"
+              >
+                {fmt(month, 'yyyy년 M월')}
+                <span className="text-ink-muted [&>svg]:h-4 [&>svg]:w-4">
+                  <ChevronDown />
+                </span>
+              </button>
+            </h2>
+            <button
+              type="button"
+              className="btn-ghost btn-icon min-h-9 rounded-full"
+              onClick={() => setMonth(addMonths(month, 1))}
+              aria-label="다음 달"
+              title={`${fmt(addMonths(month, 1), 'M월')}로`}
+            >
+              <ChevronRight />
+            </button>
+            {/* 다른 달을 보고 있을 때만 — 한 번에 오늘로 돌아오기 */}
+            {!isSameMonth(month, new Date()) && (
+              <button
+                type="button"
+                className="absolute right-2 min-h-8 animate-fade-in cursor-pointer rounded-full bg-brand-soft px-3 text-xs font-semibold text-brand-ink transition hover:bg-brand hover:text-on-brand"
+                onClick={() => {
+                  setMonth(startOfMonth(new Date()))
+                  setSelected(todayStr())
+                }}
+              >
+                오늘
+              </button>
+            )}
+          </div>
           <div className="grid grid-cols-7 border-b border-line bg-surface-muted text-center text-xs font-semibold text-ink-muted">
             {WEEKDAYS.map((w, i) => (
               <div key={w} className={`py-2.5 ${i === 0 ? 'text-danger' : i === 6 ? 'text-c-blue' : ''}`}>
