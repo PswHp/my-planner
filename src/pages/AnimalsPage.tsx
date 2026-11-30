@@ -1,44 +1,16 @@
-import { useState } from 'react'
+import { AnimalGrid, RarityBadge, useChooseAnimal } from '../components/AnimalPicker'
 import { PageHeader } from '../components/Layout'
 import { AnimalArt, CLOUD, FLOWER, FLOWER_PINK, GRASS, PixelArt, PixelStrip, TREE } from '../components/Pixel'
 import { ANIMALS, findAnimal } from '../lib/animals'
-import { api, type Me } from '../lib/api'
-
-const RARITY_LABEL = { N: '일반', R: '레어', SR: '슈퍼 레어', SSR: '스페셜' } as const
-
-function RarityBadge({ rarity }: { rarity: keyof typeof RARITY_LABEL }) {
-  return (
-    <span
-      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white"
-      style={{ background: `var(--color-rarity-${rarity.toLowerCase()})` }}
-    >
-      {rarity} <span className="font-semibold opacity-90">· {RARITY_LABEL[rarity]}</span>
-    </span>
-  )
-}
+import type { Me } from '../lib/api'
 
 /**
  * 나의 동물 — 대표 동물 고르기
  * 지금은 N등급 7마리를 모두 기본 제공. 고르면 바로 저장되고 대시보드 · 보상 창 등에 나옵니다.
  */
 export default function AnimalsPage({ user, onChange }: { user: Me; onChange: (animal: string) => void }) {
-  const [saving, setSaving] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const current = findAnimal(user.animal)
-
-  const choose = async (id: string) => {
-    if (id === current.id || saving) return
-    setSaving(id)
-    setError(null)
-    try {
-      const r = await api.patch<{ animal: string }>('/me', { animal: id })
-      onChange(r.animal)
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setSaving(null)
-    }
-  }
+  const { saving, error, choose } = useChooseAnimal(current.id, onChange)
 
   return (
     <div>
@@ -78,41 +50,7 @@ export default function AnimalsPage({ user, onChange }: { user: Me; onChange: (a
           <p className="text-xs text-ink-subtle">일반(N) 등급은 모두 기본으로 함께해요</p>
         </div>
 
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {ANIMALS.map((a) => {
-            const selected = a.id === current.id
-            const busy = saving === a.id
-            return (
-              <li key={a.id}>
-                <button
-                  type="button"
-                  onClick={() => choose(a.id)}
-                  disabled={!!saving}
-                  aria-pressed={selected}
-                  aria-label={`${a.name}${selected ? ' (함께하는 중)' : ' 고르기'}`}
-                  className={`card group relative flex w-full cursor-pointer flex-col items-center gap-2 p-3 pb-4 transition disabled:cursor-wait ${
-                    selected ? 'ring-2 ring-brand' : 'hover:-translate-y-0.5 hover:shadow-raised'
-                  }`}
-                >
-                  {selected && (
-                    <span className="absolute top-2.5 right-2.5 z-10 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-on-brand">
-                      함께하는 중
-                    </span>
-                  )}
-                  <span
-                    className={`grid h-32 w-full place-items-end justify-center rounded-[12px] pb-2 transition ${
-                      selected ? 'bg-brand-soft' : 'bg-surface-muted group-hover:bg-brand-soft/60'
-                    }`}
-                  >
-                    <AnimalArt animal={a.id} height={104} className={`transition ${busy ? 'animate-bob opacity-70' : ''}`} />
-                  </span>
-                  <span className="text-[15px] font-bold">{a.name}</span>
-                  <RarityBadge rarity={a.rarity} />
-                </button>
-              </li>
-            )
-          })}
-        </ul>
+        <AnimalGrid current={current.id} saving={saving} onChoose={choose} />
         <p className="mt-4 text-center text-xs text-ink-subtle">더 높은 등급의 동물과 꾸미기는 준비 중이에요.</p>
       </section>
     </div>

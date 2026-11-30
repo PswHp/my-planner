@@ -357,7 +357,7 @@ function TaskModal({ task, onClose, onSaved }: { task: Task; onClose: () => void
               <RepeatIcon size={16} /> 반복 할 일에 속한 할 일이에요
             </p>
           )}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr]">
             <Field label="마감일">
               <DateField label="마감일" value={due} onChange={setDue} clearable emptyLabel="기한 없음" />
             </Field>

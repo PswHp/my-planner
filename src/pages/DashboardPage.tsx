@@ -13,10 +13,12 @@ import {
   InfoIcon,
   PencilIcon,
   ShirtIcon,
+  RepeatIcon,
 } from '../components/Icons'
 import { AnimalArt, BUSH, CLOUD, FLOWER, FLOWER_PINK, GRASS, HEART, MOUND, PixelArt, PixelStrip, SPROUT, TREE } from '../components/Pixel'
 import { api, COLOR_HEX, type CalendarEvent, type Me, type Task, type User } from '../lib/api'
 import { findAnimal } from '../lib/animals'
+import { AnimalPickerModal } from '../components/AnimalPicker'
 import { fmt, parseDate, toDateStr, toDateTimeStr, todayStr } from '../lib/date'
 import { tasksDueOn, undatedOpenTasks } from '../lib/tasks'
 import { PREVIEW_PET } from '../lib/preview'
@@ -32,7 +34,15 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
  * '나의 동물' 카드만 디자인용 임시 데이터(PREVIEW_PET)이며, 나머지는 모두 실제 데이터입니다.
  */
 /** guideReady: 다른 창(일일 보상)이 닫혀서 처음 온 사람에게 사용법 안내를 띄워도 되는지 */
-export default function DashboardPage({ user, guideReady }: { user: Me; guideReady: boolean }) {
+export default function DashboardPage({
+  user,
+  guideReady,
+  onAnimalChange,
+}: {
+  user: Me
+  guideReady: boolean
+  onAnimalChange: (animal: string) => void
+}) {
   const today = todayStr()
   const [selected, setSelected] = useState(today)
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
@@ -149,7 +159,7 @@ export default function DashboardPage({ user, guideReady }: { user: Me; guideRea
       {error && <p className="alert-error mb-4">{error}</p>}
 
       <div className="grid gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-12">
-        <PetCard animal={user.animal} className="md:col-span-2 xl:col-span-7" />
+        <PetCard animal={user.animal} onAnimalChange={onAnimalChange} className="md:col-span-2 xl:col-span-7" />
 
         <TodayTasks className="xl:col-span-5" date={selected} today={today} tasks={dayTasks} undated={undatedTasks} />
 
@@ -244,7 +254,16 @@ function Greeting({ user, selected, today, onSelect }: { user: User; selected: s
 /* ---------------------------------------------------------------------------
    나의 동물 (디자인 미리보기 — 게임 로직 없음)
 --------------------------------------------------------------------------- */
-function PetCard({ animal, className = '' }: { animal: string; className?: string }) {
+function PetCard({
+  animal,
+  onAnimalChange,
+  className = '',
+}: {
+  animal: string
+  onAnimalChange: (animal: string) => void
+  className?: string
+}) {
+  const [picking, setPicking] = useState(false)
   const pet = PREVIEW_PET
   const pct = Math.round((pet.exp / pet.expMax) * 100)
   const soon = '준비 중이에요'
@@ -272,12 +291,15 @@ function PetCard({ animal, className = '' }: { animal: string; className?: strin
             <PixelArt sprite={HEART} scale={2.5} />
             <span className="absolute -bottom-[7px] left-3 h-2.5 w-2.5 rotate-45 border-r-2 border-b-2 border-[#4a3b36] bg-white" />
           </div>
-          <AnimalArt
-            animal={animal}
-            height={115}
-            className="h-[92px] w-auto animate-bob sm:h-[115px]"
-            label={`${findAnimal(animal).name} 캐릭터`}
-          />
+          {/* 동물을 눌러도 바꾸기 창이 열림 */}
+          <button
+            type="button"
+            onClick={() => setPicking(true)}
+            className="block cursor-pointer rounded-[12px] transition hover:-translate-y-0.5"
+            aria-label={`${findAnimal(animal).name}, 대표 동물 바꾸기`}
+          >
+            <AnimalArt animal={animal} height={115} className="h-[92px] w-auto animate-bob sm:h-[115px]" />
+          </button>
         </div>
       </div>
 
@@ -286,12 +308,13 @@ function PetCard({ animal, className = '' }: { animal: string; className?: strin
         <div className="flex flex-wrap items-center gap-1.5">
           <h2 className="text-[15px] font-bold">나의 동물</h2>
           <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning">미리보기</span>
-          <Link
-            to="/animals"
-            className="ml-auto rounded-full px-2 py-0.5 text-xs font-semibold text-brand-ink transition hover:bg-brand-soft"
+          <button
+            type="button"
+            onClick={() => setPicking(true)}
+            className="ml-auto inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full bg-brand px-3 text-xs font-bold text-on-brand shadow-card transition hover:bg-brand-hover [&>svg]:h-3.5 [&>svg]:w-3.5"
           >
-            바꾸기
-          </Link>
+            <RepeatIcon size={14} /> 바꾸기
+          </button>
         </div>
 
         <p className="mt-3 flex items-center gap-1.5 text-2xl font-extrabold tracking-tight text-brand">
@@ -334,6 +357,7 @@ function PetCard({ animal, className = '' }: { animal: string; className?: strin
         </div>
         <p className="mt-2 text-[11px] leading-snug text-ink-subtle">동물 키우기는 준비 중이에요. 지금 보이는 정보는 예시예요.</p>
       </div>
+      {picking && <AnimalPickerModal current={animal} onChange={onAnimalChange} onClose={() => setPicking(false)} />}
     </section>
   )
 }
