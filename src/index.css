@@ -457,6 +457,35 @@
   input[type='checkbox'] {
     accent-color: var(--color-brand);
   }
+
+  /* 스크롤바 — 얇고 둥글게, 테마 색을 따름 (다크 모드 포함)
+     Chrome · Edge · Safari: ::-webkit-scrollbar / Firefox: scrollbar-width · scrollbar-color */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-line-strong);
+    background-clip: content-box;
+    border: 3px solid transparent; /* 막대를 가늘게 보이게 하는 여백 */
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-ink-subtle);
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--color-brand);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-line-strong) transparent;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -468,7 +468,7 @@ function TodayTasks({
                     className={`flex min-h-10 items-center gap-2.5 rounded-[10px] border px-3 py-2 text-sm ${t.done ? 'border-transparent' : 'border-line bg-field'}`}
                   >
                     <span className={`h-2 w-2 shrink-0 rounded-full ${t.done ? 'bg-line-strong' : 'bg-point-blue'}`} aria-hidden="true" />
-                    <span className={`line-clamp-2 min-w-0 flex-1 leading-snug break-all ${t.done ? 'text-ink-subtle line-through' : ''}`}>
+                    <span className={`line-clamp-2 min-w-0 flex-1 leading-snug ${t.done ? 'text-ink-subtle line-through' : ''}`}>
                       {t.title}
                     </span>
                     {due ? (
@@ -498,7 +498,7 @@ function TodayTasks({
                   className="flex min-h-10 items-center gap-2.5 rounded-[10px] border border-dashed border-line-strong px-3 py-2 text-sm"
                 >
                   <span className="h-2 w-2 shrink-0 rounded-full bg-point-purple" aria-hidden="true" />
-                  <span className="line-clamp-2 min-w-0 flex-1 leading-snug break-all">{t.title}</span>
+                  <span className="line-clamp-2 min-w-0 flex-1 leading-snug">{t.title}</span>
                   <span className="shrink-0 rounded-full bg-point-purple-soft px-2 py-0.5 text-[11px] font-semibold text-point-purple-ink">
                     기한 없음
                   </span>
