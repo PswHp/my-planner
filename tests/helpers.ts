@@ -5,7 +5,9 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 
 export const ROOT = join(import.meta.dirname, '..')
 /** 테스트 전용 로컬 DB 위치 (개발용 .wrangler/state 와 분리) */
@@ -74,10 +76,38 @@ ${r.stderr}`
 ${last}`)
 }
 
-/** 테스트 DB에 직접 SQL 실행 (API로 볼 수 없는 것을 확인할 때만) */
+/**
+ * 테스트 DB의 SQLite 파일을 Node 내장 SQLite로 직접 엶
+ * (예전에는 쿼리마다 wrangler CLI를 띄워 한 번에 ~2초가 걸리고, 네트워크가 끊기면 'fetch failed'로 실패했음)
+ * 로컬 D1은 WAL 모드 SQLite 파일이라 API 서버(workerd)가 열어 둔 상태에서도 함께 읽고 쓸 수 있음
+ */
+let testDb: DatabaseSync | null = null
+function openTestDb(): DatabaseSync {
+  if (testDb) return testDb
+  const dir = join(STATE, 'v3', 'd1', 'miniflare-D1DatabaseObject')
+  const file = readdirSync(dir).find((f) => f.endsWith('.sqlite') && f !== 'metadata.sqlite')
+  if (!file) throw new Error(`테스트 DB 파일이 없음: ${dir}`)
+  testDb = new DatabaseSync(join(dir, file))
+  testDb.exec('PRAGMA busy_timeout = 5000') // API 서버가 쓰는 중이면 잠깐 기다림
+  return testDb
+}
+
+/**
+ * 테스트 DB에 직접 SQL 실행 (API로 볼 수 없는 것을 확인할 때만)
+ * 한 문장이면 결과 행을 돌려주고, 여러 문장(;로 구분)이면 차례로 실행만 하고 빈 목록
+ */
 export function dbQuery<T = Record<string, unknown>>(sql: string): T[] {
-  const out = wrangler(['d1', 'execute', 'planner-db', '--local', '--persist-to', STATE, '--json', '--command', sql])
-  return JSON.parse(out)[0].results
+  const db = openTestDb()
+  const text = sql.trim().replace(/;$/, '')
+  if (text.includes(';')) {
+    db.exec(text)
+    return []
+  }
+  // 내장 SQLite의 행은 프로토타입 없는 객체라 일반 객체로 바꿔 둠 (deepStrictEqual 비교용)
+  return db
+    .prepare(text)
+    .all()
+    .map((row) => ({ ...row }) as T)
 }
 
 export interface Res<T = any> {
