@@ -16,7 +16,8 @@ export const onRequestGet: Handler = async ({ env, request, data }) => {
   const uid = data.user.id
 
   const [events, first, tasks, reward] = await env.DB.batch([
-    env.DB.prepare('SELECT COUNT(*) AS n FROM events WHERE user_id = ? AND start_at <= ? AND end_at >= ?').bind(
+    // +start_at: 겹침 조건은 그대로, (user_id, end_at) 인덱스로 찾게 함 (migrations/0016)
+    env.DB.prepare('SELECT COUNT(*) AS n FROM events WHERE user_id = ? AND +start_at <= ? AND end_at >= ?').bind(
       uid,
       `${date}T23:59`,
       `${date}T00:00`,

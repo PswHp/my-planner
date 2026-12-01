@@ -7,6 +7,8 @@ import { assertRange, eventResource } from '../../_lib/resources'
 /**
  * GET /api/events?from=YYYY-MM-DD&to=YYYY-MM-DD → 기간과 겹치는 일정
  * block_category: 연결된 타임 블록의 카테고리 (연결된 블록이 없으면 null)
+ * 겹침 조건은 그대로(기간 전에 시작해 기간 안까지 이어지는 일정 포함). +start_at 은 인덱스 선택만 바꿈:
+ * (user_id, end_at) 인덱스로 "기간 시작 뒤에 끝나는" 일정만 훑게 함 (migrations/0016, 지난 일정 전체를 훑지 않도록)
  */
 export const onRequestGet: Handler = async ({ env, request, data }) => {
   const url = new URL(request.url)
@@ -15,7 +17,7 @@ export const onRequestGet: Handler = async ({ env, request, data }) => {
   const { results } = await env.DB.prepare(
     `SELECT e.*, b.category AS block_category
        FROM events e LEFT JOIN time_blocks b ON b.event_id = e.id
-      WHERE e.user_id = ? AND e.start_at <= ? AND e.end_at >= ?
+      WHERE e.user_id = ? AND +e.start_at <= ? AND e.end_at >= ?
       ORDER BY e.start_at`,
   )
     .bind(data.user.id, `${to}T23:59`, `${from}T00:00`)

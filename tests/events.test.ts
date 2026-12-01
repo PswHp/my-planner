@@ -76,6 +76,24 @@ describe('일정 추가', () => {
     assert.ok(!(await eventsOn(c, '2030-01-31')).some((e) => e.id === ev.id))
   })
 
+  test('기간 경계: 기간 전에 시작해 이어지는 일정 · 경계 시각에 걸친 일정은 포함, 1분 밖은 제외', async () => {
+    const make = (title: string, start_at: string, end_at: string) => createEvent({ title, start_at, end_at })
+    const before = await make('경계-이전시작', '2031-08-01T09:00', '2031-08-12T18:00') // 기간 시작 전 → 안까지
+    const endAtFrom = await make('경계-끝=시작시각', '2031-08-09T22:00', '2031-08-10T00:00')
+    const endBefore = await make('경계-1분전끝', '2031-08-09T22:00', '2031-08-09T23:59')
+    const startAtTo = await make('경계-시작=끝시각', '2031-08-16T23:59', '2031-08-17T01:00')
+    const startAfter = await make('경계-다음날시작', '2031-08-17T00:00', '2031-08-17T01:00')
+    const covering = await make('경계-기간전체덮음', '2031-07-20T00:00', '2031-09-01T00:00')
+    const res = await c.get('/api/events?from=2031-08-10&to=2031-08-16')
+    expectStatus(res, 200)
+    const ids = new Set((res.body as { id: string }[]).map((e) => e.id))
+    for (const e of [before, endAtFrom, startAtTo, covering]) assert.ok(ids.has(e.id), `${e.title} 포함`)
+    for (const e of [endBefore, startAfter]) assert.ok(!ids.has(e.id), `${e.title} 제외`)
+    // 시작 시각 순서
+    const starts = (res.body as { start_at: string }[]).map((e) => e.start_at)
+    assert.deepEqual(starts, [...starts].sort())
+  })
+
   test('잘못된 값은 400', async () => {
     const base = { title: '검증', start_at: '2030-01-16T10:00', end_at: '2030-01-16T11:00' }
     for (const body of [
