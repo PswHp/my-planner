@@ -5,8 +5,8 @@ import { logDeletedUser, purgeDeletedUsers } from '../_lib/deletedUsers'
 import { rewardDate } from '../_lib/rewards'
 import { animalsQuery, DEFAULT_ANIMAL, ownedAnimalIds } from '../_lib/animals'
 import { outfitsQuery, toOutfits } from '../_lib/equips'
-import { badgeFrom, badgeQuery, type WeekRow } from '../_lib/shelter'
-import { currentWeek } from '../_lib/week'
+import { badgeOfRank, invalidateWeekRanks, isWeekRankedQuery, myWeekRankQuery, rankWeek } from '../_lib/shelter'
+import { currentWeek, previousWeek } from '../_lib/week'
 import { USER_TABLES } from '../_lib/userTables'
 
 /**
@@ -19,7 +19,8 @@ export const onRequestGet: Handler = async ({ env, data }) => {
   const db = env.DB
   const uid = data.user.id
   const date = rewardDate()
-  const [, result, equips, animals, lastWeek] = await db.batch([
+  const lastWeek = previousWeek(currentWeek())
+  const [, result, equips, animals, ranked, myRank] = await db.batch([
     purgeDeletedUsers(db),
     db
       .prepare(
@@ -30,8 +31,15 @@ export const onRequestGet: Handler = async ({ env, data }) => {
       .bind(uid, date),
     outfitsQuery(db, uid),
     animalsQuery(db, uid),
-    badgeQuery(db, currentWeek()),
+    isWeekRankedQuery(db, lastWeek),
+    myWeekRankQuery(db, lastWeek, uid),
   ])
+  // 지난주 순위를 아직 계산하지 않았으면(그 주 들어 처음 · 탈퇴로 비워진 뒤) 한 번 계산하고 내 순위만 다시 읽음
+  let rankRow = myRank.results[0] as { rank: number } | undefined
+  if (ranked.results.length === 0) {
+    await db.batch(rankWeek(db, lastWeek))
+    rankRow = (await myWeekRankQuery(db, lastWeek, uid).first<{ rank: number }>()) ?? undefined
+  }
   const row = (
     result.results as {
       coins: number
@@ -54,7 +62,7 @@ export const onRequestGet: Handler = async ({ env, data }) => {
     animal: row && owned.includes(row.animal) ? row.animal : DEFAULT_ANIMAL,
     animals: owned,
     outfits: toOutfits(equips.results as { animal: string; accessory_id: string }[]),
-    badge: badgeFrom(lastWeek.results as unknown as WeekRow[], uid),
+    badge: badgeOfRank(rankRow),
     dailyReward: { date, claimed: row?.claimed === 1 },
   })
 }
@@ -80,6 +88,7 @@ export const onRequestDelete: Handler = async ({ env, request, data }) => {
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(uid),
     await logDeletedUser(env.DB, uid),
     purgeDeletedUsers(env.DB),
+    ...invalidateWeekRanks(env.DB), // 기부 기록이 지워졌으니 저장된 지난 순위는 다시 계산
   ])
   const secure = isSecure(env, request)
   return json({ ok: true }, 200, { 'set-cookie': setCookie(cookieName('sid', secure), '', { maxAge: 0, secure }) })

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import { ACCESSORIES } from '../functions/_lib/rewards.ts'
-import { client, dbQuery, expectStatus, GOAL_TEST_WEEK, userIdOf, type TestUser } from './helpers.ts'
+import { client, dbQuery, emailOf, expectStatus, GOAL_TEST_WEEK, userIdOf, type TestUser } from './helpers.ts'
 
 const sql = (s: string) => dbQuery(s)
 const setWallet = (u: TestUser, w: { coins?: number; donatable?: number; diamonds?: number; pity?: number }) =>
@@ -280,6 +280,8 @@ describe('보호소 주간 랭킹 · 공동 목표 · 배지', () => {
         ('${userIdOf('donorA')}', 'prev-a', '${prev}', 900), ('${userIdOf('donorB')}', 'prev-b', '${prev}', 700),
         ('${userIdOf('donorC')}', 'prev-c', '${prev}', 700), ('${userIdOf('donorD')}', 'prev-d', '${prev}', 100)`,
     )
+    // 끝난 주에 기부를 직접 넣었으니(실제로는 생기지 않음) 저장된 지난주 순위를 비워 다시 계산하게 함
+    sql('DELETE FROM shelter_week_ranks; DELETE FROM shelter_ranked_weeks')
     const badge = async (u: TestUser) => (await client(u).get('/api/me')).body.badge
     assert.equal(await badge('donorA'), 1)
     assert.equal(await badge('donorB'), 2)
@@ -290,6 +292,27 @@ describe('보호소 주간 랭킹 · 공동 목표 · 배지', () => {
       view.body.badges.map((b: { rank: number }) => b.rank),
       [1, 2, 2],
     )
+  })
+
+  test('지난주 순위는 한 번 계산해 재사용, 탈퇴하면 다시 계산 (1위가 빠지면 공동 2위가 공동 1위)', async () => {
+    const prev = new Date(Date.parse(`${GOAL_TEST_WEEK}T00:00:00Z`) - 7 * 86_400_000).toISOString().slice(0, 10)
+    const badge = async (u: TestUser) => (await client(u).get('/api/me')).body.badge
+    // 재사용: 저장된 뒤에 끝난 주 기부가 (있을 수 없지만) 생겨도 다시 집계하지 않음
+    sql(`INSERT INTO donations (user_id, op_id, week, amount) VALUES ('${userIdOf('donorD')}', 'prev-d-extra', '${prev}', 5000)`)
+    assert.equal(await badge('donorD'), null)
+    sql("DELETE FROM donations WHERE op_id = 'prev-d-extra'")
+
+    // 1위 donorA 탈퇴 → 기부 기록이 지워지고 저장된 순위를 비움 → 다음 조회 때 다시 계산
+    expectStatus(await client('donorA').del('/api/me', { confirm: emailOf('donorA') }), 200)
+    assert.equal(await badge('donorB'), 1)
+    assert.equal(await badge('donorC'), 1)
+    assert.equal(await badge('donorD'), 3)
+    const view = await client('bystander').get('/api/shelter')
+    assert.deepEqual(
+      view.body.badges.map((b: { rank: number }) => b.rank),
+      [1, 1, 3],
+    )
+    assert.equal(view.body.myBadge, null)
   })
 })
 

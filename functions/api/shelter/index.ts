@@ -1,6 +1,18 @@
 import type { Handler } from '../../_lib/env'
 import { json } from '../../_lib/http'
-import { badgeFrom, DONATION_UNIT, GOAL, goalWeek, maskName, weekTotalsQuery, type WeekRow } from '../../_lib/shelter'
+import {
+  badgeOfRank,
+  DONATION_UNIT,
+  GOAL,
+  goalWeek,
+  isWeekRankedQuery,
+  maskName,
+  myWeekRankQuery,
+  rankWeek,
+  top3Query,
+  weekTotalsQuery,
+  type WeekRow,
+} from '../../_lib/shelter'
 import { currentWeek, nextResetAt, previousWeek, rankTotals } from '../../_lib/week'
 
 /**
@@ -12,11 +24,20 @@ export const onRequestGet: Handler = async ({ env, data }) => {
   const db = env.DB
   const uid = data.user.id
   const week = currentWeek()
-  const [thisWeek, lastWeek, me] = await db.batch([
+  const lastWeek = previousWeek(week)
+  const [thisWeek, lastRanked, firstTop3, firstMyLast, me] = await db.batch([
     weekTotalsQuery(db, week),
-    weekTotalsQuery(db, previousWeek(week)),
+    isWeekRankedQuery(db, lastWeek),
+    top3Query(db, lastWeek),
+    myWeekRankQuery(db, lastWeek, uid),
     db.prepare('SELECT coins, coins_donatable AS donatable FROM users WHERE id = ?').bind(uid),
   ])
+  // 지난주 순위를 아직 계산하지 않았으면 한 번 계산하고 다시 읽음 (/api/me 와 같은 저장 순위)
+  let [top3, myLast] = [firstTop3, firstMyLast]
+  if (lastRanked.results.length === 0) {
+    await db.batch(rankWeek(db, lastWeek))
+    ;[top3, myLast] = await db.batch([top3Query(db, lastWeek), myWeekRankQuery(db, lastWeek, uid)])
+  }
   const rows = thisWeek.results as unknown as WeekRow[]
   const ranked = rankTotals(rows)
   const view = (r: WeekRow & { rank: number }) => ({ rank: r.rank, name: maskName(r.name, r.email), total: r.total, me: r.user_id === uid })
@@ -34,9 +55,7 @@ export const onRequestGet: Handler = async ({ env, data }) => {
     ranking: ranked.slice(0, 20).map(view),
     myRank: mine ? view(mine) : null,
     goal: week === goalWeek(env) ? { target: GOAL.target, total: weekTotal, reached: weekTotal >= GOAL.target, reward: GOAL.reward } : null,
-    badges: rankTotals(lastWeek.results as unknown as WeekRow[])
-      .filter((r) => r.rank <= 3)
-      .map(view),
-    myBadge: badgeFrom(lastWeek.results as unknown as WeekRow[], uid),
+    badges: (top3.results as unknown as (WeekRow & { rank: number })[]).map(view),
+    myBadge: badgeOfRank(myLast.results[0] as { rank: number } | undefined),
   })
 }

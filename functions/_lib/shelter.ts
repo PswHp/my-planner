@@ -43,4 +43,34 @@ export function badgeFrom(prevWeekRows: WeekRow[], uid: string): 1 | 2 | 3 | nul
   return me && me.rank <= 3 ? (me.rank as 1 | 2 | 3) : null
 }
 
-export const badgeQuery = (db: D1Database, week: string) => weekTotalsQuery(db, previousWeek(week))
+/* ---------------------------------------------------------------------------
+   끝난 주의 순위 저장 · 재사용 (migrations/0014)
+   - 끝난 주에는 기부가 더 생기지 않으므로 처음 조회할 때 한 번만 계산
+   - RANK()는 rankTotals 와 같은 공동 순위 (1, 1, 3). 탈퇴한 사용자는 users 에 없으므로 빠짐
+   - 탈퇴(DELETE /api/me) · DB 복구 후 다시 지우기(scripts/restore-guard.ts)는 INVALIDATE 로 비움 → 다음 조회 때 다시 계산
+--------------------------------------------------------------------------- */
+export const RANK_WEEK_SQL = [
+  `INSERT OR IGNORE INTO shelter_week_ranks (week, user_id, total, rank)
+   SELECT ?1, user_id, total, RANK() OVER (ORDER BY total DESC)
+     FROM (SELECT d.user_id, SUM(d.amount) AS total
+             FROM donations d JOIN users u ON u.id = d.user_id
+            WHERE d.week = ?1 GROUP BY d.user_id)
+    WHERE NOT EXISTS (SELECT 1 FROM shelter_ranked_weeks WHERE week = ?1)`,
+  'INSERT OR IGNORE INTO shelter_ranked_weeks (week) VALUES (?1)',
+]
+export const INVALIDATE_WEEK_RANKS_SQL = ['DELETE FROM shelter_week_ranks', 'DELETE FROM shelter_ranked_weeks']
+const MY_RANK_SQL = 'SELECT rank FROM shelter_week_ranks WHERE week = ? AND user_id = ?'
+const TOP3_SQL = `SELECT r.user_id, r.total, r.rank, u.name, u.email
+     FROM shelter_week_ranks r JOIN users u ON u.id = r.user_id
+    WHERE r.week = ? AND r.rank <= 3 ORDER BY r.rank, r.user_id`
+
+export const isWeekRankedQuery = (db: D1Database, week: string) =>
+  db.prepare('SELECT 1 FROM shelter_ranked_weeks WHERE week = ?').bind(week)
+export const myWeekRankQuery = (db: D1Database, week: string, uid: string) => db.prepare(MY_RANK_SQL).bind(week, uid)
+export const top3Query = (db: D1Database, week: string) => db.prepare(TOP3_SQL).bind(week)
+export const rankWeek = (db: D1Database, week: string) => RANK_WEEK_SQL.map((s) => db.prepare(s).bind(week))
+export const invalidateWeekRanks = (db: D1Database) => INVALIDATE_WEEK_RANKS_SQL.map((s) => db.prepare(s))
+
+/** 저장된 내 순위 → 배지 (1~3위만) */
+export const badgeOfRank = (row: { rank: number } | undefined | null): 1 | 2 | 3 | null =>
+  row && row.rank <= 3 ? (row.rank as 1 | 2 | 3) : null

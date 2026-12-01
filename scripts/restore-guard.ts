@@ -11,6 +11,7 @@
  * 대상 DB: 기본은 운영 DB(planner-db). --preview 는 미리보기 DB, --local <폴더> 는 로컬 DB(테스트용)
  * 저장 파일: --out <파일> 로 위치 지정 가능
  */
+import { INVALIDATE_WEEK_RANKS_SQL } from '../functions/_lib/shelter.ts'
 import { USER_TABLES } from '../functions/_lib/userTables.ts'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -43,7 +44,11 @@ export function usersToRedelete(users: UserRow[], log: DeletedLog[]): UserRow[] 
 /** 사용자 1명의 데이터를 모두 지우는 SQL (DELETE /api/me 와 같은 순서) */
 export function redeleteSql(userId: string): string {
   const id = `'${userId.replace(/'/g, "''")}'`
-  return [...USER_TABLES.map((t) => `DELETE FROM ${t} WHERE user_id = ${id}`), `DELETE FROM users WHERE id = ${id}`].join('; ')
+  return [
+    ...USER_TABLES.map((t) => `DELETE FROM ${t} WHERE user_id = ${id}`),
+    `DELETE FROM users WHERE id = ${id}`,
+    ...INVALIDATE_WEEK_RANKS_SQL, // 기부 기록이 지워지면 저장된 지난 순위도 다시 계산 (탈퇴와 같음)
+  ].join('; ')
 }
 
 /* ------------------------------------------------------------------------ */
