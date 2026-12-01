@@ -32,3 +32,31 @@ export function onRewardDialogRequest(handler: () => void) {
   window.addEventListener(OPEN_REWARD, handler)
   return () => window.removeEventListener(OPEN_REWARD, handler)
 }
+
+/**
+ * 이 요청이 알림 내용(오늘 일정 · 오늘 마감 할 일 · 오늘 접속 보상)을 바꿀 수 있는지
+ * - 일정 · 할 일 · 타임 블록(연결된 일정이 함께 바뀜)의 생성 · 수정 · 삭제 · 완료 · 반복 변경
+ * - 오늘 접속 보상 받기
+ * 조회(GET)와 그 밖의 요청(상점 · 꾸미기 등)은 알림과 무관
+ */
+export function affectsNotices(method: string, path: string): boolean {
+  if (method === 'GET') return false
+  return /^\/(events|tasks|blocks)(\/|\?|$)/.test(path) || /^\/rewards\/daily(\?|$)/.test(path)
+}
+
+const STALE = 'dailumi:notices-stale'
+let staleTimer = 0
+
+/** 알림을 다시 불러오라고 알림 버튼에 알림 — 짧은 시간에 여러 번 와도 한 번만 */
+export function markNoticesStale() {
+  if (staleTimer) return
+  staleTimer = window.setTimeout(() => {
+    staleTimer = 0
+    window.dispatchEvent(new Event(STALE))
+  }, 150)
+}
+
+export function onNoticesStale(handler: () => void) {
+  window.addEventListener(STALE, handler)
+  return () => window.removeEventListener(STALE, handler)
+}

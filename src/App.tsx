@@ -4,7 +4,6 @@ import { Layout } from './components/Layout'
 import { DailyReward } from './components/DailyReward'
 import { api, ApiError, type Me } from './lib/api'
 import { onRewardDialogRequest } from './lib/notices'
-import { notifyDataChanged } from './lib/quickAdd'
 import { useToday } from './lib/useToday'
 import DashboardPage from './pages/DashboardPage'
 
@@ -141,7 +140,6 @@ export default function App() {
               dailyBoxes: r.dailyBoxes,
               dailyReward: { ...user.dailyReward, claimed: true },
             })
-            notifyDataChanged() // 상단 바 알림의 '보상' 항목 지우기
           }}
           onLater={() => {
             try {

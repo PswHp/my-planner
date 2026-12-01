@@ -1,3 +1,5 @@
+import { affectsNotices, markNoticesStale } from './notices'
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -21,6 +23,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     if (res.status === 401) window.dispatchEvent(new Event('auth:expired'))
     throw new ApiError(res.status, (data as { error?: string }).error ?? `요청 실패 (${res.status})`, data as Record<string, unknown>)
   }
+  // 일정 · 할 일 · 보상이 바뀌면 상단 알림도 새로 (어느 화면에서 바꿨든 여기 한 곳에서)
+  if (affectsNotices(method, path)) markNoticesStale()
   return data as T
 }
 

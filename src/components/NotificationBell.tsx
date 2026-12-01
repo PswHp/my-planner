@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { api, type Notice } from '../lib/api'
-import { loadReadIds, requestRewardDialog, saveReadIds } from '../lib/notices'
+import { loadReadIds, markNoticesStale, onNoticesStale, requestRewardDialog, saveReadIds } from '../lib/notices'
+import { useToday } from '../lib/useToday'
 import { useDataChanged } from '../lib/quickAdd'
 import { BellIcon, CalendarIcon, CheckIcon, StarIcon } from './Icons'
 
@@ -39,7 +40,9 @@ function noticeText(n: Notice): { body: ReactNode; sub: string } {
 
 /**
  * 상단 바 알림 버튼 + 패널
- * 알림은 서버가 앱을 열 때 계산합니다(/api/notices). 데이터가 바뀌거나 패널을 열 때 다시 불러옵니다.
+ * 알림은 서버가 계산합니다(/api/notices). 다시 불러오는 때: 앱을 처음 열 때 · 패널을 열 때 · 날짜가 바뀔 때 ·
+ * 알림에 영향을 주는 변경(일정 · 할 일 · 타임 블록 · 접속 보상)이 성공했을 때(api.ts → markNoticesStale).
+ * 페이지를 옮길 때는 다시 부르지 않습니다.
  */
 export function NotificationBell() {
   const [open, setOpen] = useState(false)
@@ -48,7 +51,6 @@ export function NotificationBell() {
   const [failed, setFailed] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
-  const { pathname } = useLocation()
 
   const load = useCallback(() => {
     api
@@ -59,12 +61,16 @@ export function NotificationBell() {
       })
       .catch(() => setFailed(true))
   }, [])
-  useDataChanged(load)
+  useEffect(load, [load]) // 처음 한 번
+  useEffect(() => onNoticesStale(load), [load]) // 알림에 영향을 주는 변경 뒤
+  useDataChanged(markNoticesStale) // 기존 데이터 변경 신호도 같은 경로로 (짧은 시간 안의 신호는 한 번으로 합침)
 
-  // 처음 열 때 + 페이지를 옮길 때마다(할 일 완료 등으로 상황이 바뀌었을 수 있음) 다시 확인
+  // 켜 둔 채 날짜가 바뀌면 새 날의 알림으로
+  const today = useToday()
+  const firstDay = useRef(today)
   useEffect(() => {
-    load()
-  }, [pathname, load])
+    if (today !== firstDay.current) load()
+  }, [today, load])
 
   const unread = notices.filter((n) => !readIds.has(n.id)).length
 
