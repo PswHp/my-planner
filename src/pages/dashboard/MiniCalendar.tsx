@@ -3,6 +3,8 @@ import { CalendarIcon, ChevronLeft, ChevronRight } from '../../components/Icons'
 import { fmt, toDateStr } from '../../lib/date'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+/** 다른 달 날짜 · 채움 칸 — 날짜 버튼(h-9 + my-0.5)과 같은 높이 */
+const BLANK = 'my-0.5 h-9'
 /* ---------------------------------------------------------------------------
    월간 캘린더 (작게)
 --------------------------------------------------------------------------- */
@@ -66,7 +68,7 @@ export function MiniCalendar({
         ))}
         {days.map((d, i) => {
           const ds = toDateStr(d)
-          if (!isSameMonth(d, month)) return <div key={ds} />
+          if (!isSameMonth(d, month)) return <div key={ds} className={BLANK} />
           const isSel = ds === selected
           const isToday = ds === today
           return (
@@ -93,6 +95,10 @@ export function MiniCalendar({
             </button>
           )
         })}
+        {/* 달마다 4~6주라 카드 높이가 바뀌지 않도록 항상 6주(42칸)로 채움 */}
+        {Array.from({ length: Math.max(0, 42 - days.length) }, (_, i) => (
+          <div key={`pad-${i}`} className={BLANK} />
+        ))}
       </div>
     </section>
   )
