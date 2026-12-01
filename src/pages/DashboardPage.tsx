@@ -1,8 +1,9 @@
 import { addDays, eachDayOfInterval, endOfMonth, endOfWeek, isSameMonth, startOfMonth, startOfWeek } from 'date-fns'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { HelpIcon } from '../components/Icons'
 import { api, type CalendarEvent, type Me, type Task } from '../lib/api'
-import { parseDate, toDateStr, todayStr } from '../lib/date'
+import { parseDate, toDateStr } from '../lib/date'
+import { useToday } from '../lib/useToday'
 import { datedTasksForToday, tasksDueOn, undatedOpenTasks } from '../lib/tasks'
 import { EventModal } from '../components/EventModal'
 import { Guide } from '../components/Guide'
@@ -30,9 +31,10 @@ export default function DashboardPage({
   /** 대표 동물 · 착용 상태가 바뀌면 */
   onUserPatch: (patch: Partial<Me>) => void
 }) {
-  const today = todayStr()
+  const today = useToday()
   const [selected, setSelected] = useState(today)
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
+  const lastToday = useRef(today)
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -72,6 +74,19 @@ export default function DashboardPage({
 
   useEffect(load, [load])
   useDataChanged(load) // 상단 바에서 추가하면 다시 불러오기
+
+  // 켜 둔 채 날짜가 바뀌면: 어제(그때의 오늘)를 보고 있었으면 새 오늘로 옮기고 다시 불러옴
+  // (안 옮기면 '오늘이 아닌 날'로 취급돼 기한 없는 할 일 · 지난 할 일이 숨겨짐)
+  useEffect(() => {
+    const prev = lastToday.current
+    if (prev === today) return
+    lastToday.current = today
+    if (selected === prev) {
+      setSelected(today)
+      setMonth(startOfMonth(parseDate(today)))
+    }
+    load()
+  }, [today, selected, load])
   useQuickAddDate(selected) // 상단 바 '+ 추가'의 기준 날짜
 
   /** 날짜 선택 — 다른 달이면 달력도 그 달로 이동 */
@@ -81,15 +96,14 @@ export default function DashboardPage({
     if (!isSameMonth(date, month)) setMonth(startOfMonth(date))
   }
 
-  // 선택한 날이 마감인 할 일만 (기한 지난 할 일은 대시보드에 표시하지 않음)
-  // 오늘을 볼 때는 기한이 지난 일 · 다가오는 일도 함께, 다른 날을 볼 때는 그날 마감인 일만
-  const dayTasks = useMemo(
-    () => (selected === today ? datedTasksForToday(tasks, today) : tasksDueOn(tasks, selected)),
-    [tasks, selected, today],
-  )
+  // 오늘의 할 일 카드는 달력에서 고른 날과 관계없이 항상 오늘 기준
+  // 기한 지난 일 → 오늘 마감 → 다가오는 일 → 오늘 끝낸 일
+  const dayTasks = useMemo(() => datedTasksForToday(tasks, today), [tasks, today])
 
-  // 기한 없는 미완료 할 일 — 오늘을 보고 있을 때만 함께 표시
-  const undatedTasks = useMemo(() => (selected === today ? undatedOpenTasks(tasks) : []), [tasks, selected, today])
+  // 기한 없는 미완료 할 일 — 항상 함께 표시
+  const undatedTasks = useMemo(() => undatedOpenTasks(tasks), [tasks])
+  // 다른 날을 골랐을 때 일정 칸에 '이날 마감 할 일 N개'로만 알려 줌 (할 일 카드는 항상 오늘 기준)
+  const selectedDueCount = useMemo(() => (selected === today ? 0 : tasksDueOn(tasks, selected).length), [tasks, selected, today])
 
   // 선택한 날의 일정 (여러 날 일정 포함)
   const dayEvents = useMemo(
@@ -140,7 +154,7 @@ export default function DashboardPage({
 
   return (
     <div>
-      <Greeting user={user} selected={selected} today={today} onSelect={select} />
+      <Greeting user={user} />
 
       {/* 사용법 안내 다시 보기 (처음 방문 때는 자동으로 뜸) */}
       <button type="button" className="btn-secondary mb-4" onClick={() => setGuideOpen(true)}>
@@ -149,33 +163,43 @@ export default function DashboardPage({
 
       {error && <p className="alert-error mb-4">{error}</p>}
 
-      <div className="grid gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-12">
-        <PetCard user={user} onUserPatch={onUserPatch} className="md:col-span-2 xl:col-span-5" />
+      <div className="grid gap-4 md:gap-5 xl:grid-cols-12">
+        {/* 달력 + 그날 일정 — 날짜를 고르면 바로 옆에 그날 일정이 보이도록 한 카드로 묶음 (메인 기능이라 맨 위) */}
+        <section
+          className="card grid overflow-hidden p-0 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:col-span-12"
+          aria-label="달력과 일정"
+        >
+          <MiniCalendar
+            framed={false}
+            className="p-5 md:border-r md:border-line"
+            month={month}
+            days={days}
+            selected={selected}
+            today={today}
+            busyDays={busyDays}
+            onMonth={(m) => setMonth(m)}
+            onSelect={select}
+            onToday={() => select(today)}
+          />
+          <TodaySchedule
+            framed={false}
+            className="border-t border-line p-5 md:border-t-0"
+            date={selected}
+            today={today}
+            events={dayEvents}
+            onOpen={setEditing}
+            dueTasks={selectedDueCount}
+          />
+        </section>
 
-        <TodayTasks
-          className="md:col-span-2 xl:order-first xl:col-span-7"
-          date={selected}
-          today={today}
-          tasks={dayTasks}
-          undated={undatedTasks}
-        />
+        <TodayTasks className="xl:col-span-7" date={today} today={today} tasks={dayTasks} undated={undatedTasks} />
 
-        <MiniCalendar
-          className="max-md:order-last xl:col-span-4"
-          month={month}
-          days={days}
-          selected={selected}
-          today={today}
-          busyDays={busyDays}
-          onMonth={(m) => setMonth(m)}
-          onSelect={select}
-        />
-
-        <TodaySchedule className="xl:col-span-4" date={selected} today={today} events={dayEvents} onOpen={setEditing} />
-
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-1 md:gap-5 xl:col-span-4">
-          <WeekProgress {...week} />
-          <Streak {...streak} />
+        <div className="grid content-start gap-4 md:gap-5 xl:col-span-5">
+          <PetCard user={user} onUserPatch={onUserPatch} />
+          <div className="grid grid-cols-2 gap-4 md:gap-5">
+            <WeekProgress {...week} />
+            <Streak {...streak} />
+          </div>
         </div>
       </div>
 

@@ -14,18 +14,24 @@ export function TodaySchedule({
   today,
   events,
   onOpen,
+  framed = true,
+  dueTasks = 0,
 }: {
   className?: string
   date: string
   today: string
   events: CalendarEvent[]
   onOpen: (e: CalendarEvent) => void
+  /** false면 카드 틀 없이 (달력 + 일정 묶음 카드 안에서) */
+  framed?: boolean
+  /** 다른 날을 볼 때 그날 마감인 할 일 개수 (0이면 표시 안 함) */
+  dueTasks?: number
 }) {
   const now = toDateTimeStr(new Date())
   const label = date === today ? '오늘의 일정' : `${fmt(parseDate(date), 'M월 d일')} 일정`
 
   return (
-    <section className={`card flex flex-col p-5 ${className}`}>
+    <section className={`flex flex-col ${framed ? 'card p-5' : ''} ${className}`}>
       <h2 className="card-head">
         <span className="text-point-orange-ink">
           <CalendarIcon />
@@ -60,6 +66,16 @@ export function TodaySchedule({
             )
           })}
         </ol>
+      )}
+
+      {dueTasks > 0 && (
+        <Link
+          to="/tasks"
+          className="mt-3 flex items-center gap-2 rounded-control bg-surface-muted px-3 py-2 text-xs font-semibold text-ink-muted transition hover:bg-surface-hover"
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-point-blue" aria-hidden="true" />
+          이날 마감 할 일 {dueTasks}개<span className="ml-auto text-brand-ink">할 일 보기 →</span>
+        </Link>
       )}
 
       <Link to="/calendar" className="mt-auto self-end pt-3 text-xs font-semibold text-brand-ink hover:underline">

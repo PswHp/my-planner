@@ -15,6 +15,8 @@ export function MiniCalendar({
   busyDays,
   onMonth,
   onSelect,
+  onToday,
+  framed = true,
 }: {
   className?: string
   month: Date
@@ -24,13 +26,21 @@ export function MiniCalendar({
   busyDays: Set<string>
   onMonth: (m: Date) => void
   onSelect: (d: string) => void
+  /** 오늘로 돌아가기 */
+  onToday: () => void
+  /** false면 카드 틀 없이 (달력 + 일정 묶음 카드 안에서) */
+  framed?: boolean
 }) {
+  const onTodayView = selected === today && isSameMonth(month, new Date())
   return (
-    <section className={`card p-5 ${className}`}>
+    <section className={`${framed ? 'card p-5' : ''} ${className}`}>
       <h2 className="card-head">
         <CalendarIcon />
         {fmt(month, 'yyyy년 M월')}
-        <span className="ml-auto flex">
+        <span className="ml-auto flex items-center">
+          <button className="btn-ghost btn-sm mr-1 min-h-8 rounded-full px-3 text-xs" onClick={onToday} disabled={onTodayView}>
+            오늘
+          </button>
           <button
             className="btn-ghost btn-icon btn-sm min-h-8 rounded-full"
             onClick={() => onMonth(addMonths(month, -1))}

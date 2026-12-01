@@ -1,10 +1,11 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { Layout } from './components/Layout'
 import { DailyReward } from './components/DailyReward'
 import { api, ApiError, type Me } from './lib/api'
 import { onRewardDialogRequest } from './lib/notices'
 import { notifyDataChanged } from './lib/quickAdd'
+import { useToday } from './lib/useToday'
 import DashboardPage from './pages/DashboardPage'
 
 // 첫 화면(대시보드) 말고는 그 페이지에 들어갈 때 코드를 받음 → 첫 로딩이 가벼워짐
@@ -49,6 +50,15 @@ export default function App() {
     window.addEventListener('auth:expired', onExpired)
     return () => window.removeEventListener('auth:expired', onExpired)
   }, [loadUser])
+
+  // 켜 둔 채 날짜가 바뀌면 사용자 정보(오늘의 보상 등)를 다시 받아 새 날의 보상 창이 뜨게 함
+  const today = useToday()
+  const firstDay = useRef(today)
+  useEffect(() => {
+    if (today === firstDay.current) return
+    setRewardHidden(false) // 어제 "나중에 받기"를 눌렀어도 새 날의 보상은 다시 보여줌
+    loadUser()
+  }, [today, loadUser])
 
   // 상단 바 알림의 '보상 받기' → 접어둔 보상 창 다시 열기
   useEffect(
