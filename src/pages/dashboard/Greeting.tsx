@@ -1,4 +1,4 @@
-import { displayName } from '../../components/Layout'
+import { displayName } from '../../components/UserBadge'
 import { type User } from '../../lib/api'
 
 /* ---------------------------------------------------------------------------

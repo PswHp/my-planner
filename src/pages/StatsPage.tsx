@@ -1,6 +1,6 @@
 import { addDays, eachDayOfInterval } from 'date-fns'
 import { useEffect, useMemo, useState } from 'react'
-import { PageHeader } from '../components/Layout'
+import { PageHeader } from '../components/PageHeader'
 import { api, CATEGORY_INFO, COLOR_HEX, type Stats } from '../lib/api'
 import { fmt, formatDuration, parseDate, toDateStr, todayStr } from '../lib/date'
 

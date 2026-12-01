@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import { api, type Me, type User } from '../lib/api'
+import { api, type Me } from '../lib/api'
 import { SITE } from '../lib/site'
 import {
   BagIcon,
@@ -21,12 +21,13 @@ import {
   ShelterIcon,
   ShopIcon,
   TrophyIcon,
-  UserIcon,
 } from './Icons'
 import { GRASS, Logo, PixelStrip } from './Pixel'
 import { PullCord } from './PullCord'
 import { MenuSoundRow, SidebarSound } from './SoundControl'
 import { TopBar } from './TopBar'
+import { PageLoading } from './PageHeader'
+import { Avatar, BadgeMedal, displayName } from './UserBadge'
 import { switchMode, useMode } from '../lib/mode'
 
 /**
@@ -435,69 +436,4 @@ function ModeSwitchRow() {
       </span>
     </button>
   )
-}
-
-/* ---------------------------------------------------------------------------
-   공통 조각
---------------------------------------------------------------------------- */
-export const displayName = (user: User) => user.name || user.email.split('@')[0]
-
-/** 보호소 주간 기부 1~3위 배지 (지난주 순위, 이번 주 내내) */
-export function BadgeMedal({ rank, className = '' }: { rank: 1 | 2 | 3 | null | undefined; className?: string }) {
-  if (!rank) return null
-  return (
-    <span
-      className={`shrink-0 ${className}`}
-      role="img"
-      aria-label={`지난주 보호소 기부 ${rank}위 배지`}
-      title={`지난주 보호소 기부 ${rank}위`}
-    >
-      {['🥇', '🥈', '🥉'][rank - 1]}
-    </span>
-  )
-}
-
-/** 프로필 이미지 (없으면 기본 아이콘) — 향후 캐릭터/꾸미기 아바타로 교체하기 쉬운 단일 컴포넌트 */
-export function Avatar({ user, size = 36 }: { user: User; size?: number }) {
-  const [broken, setBroken] = useState(false)
-  if (user.picture && !broken)
-    return (
-      <img
-        src={user.picture}
-        alt=""
-        width={size}
-        height={size}
-        className="shrink-0 rounded-full object-cover ring-2 ring-surface"
-        style={{ width: size, height: size }}
-        referrerPolicy="no-referrer"
-        onError={() => setBroken(true)}
-      />
-    )
-  return (
-    <span
-      className="grid shrink-0 place-items-center rounded-full bg-brand-soft text-brand"
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-    >
-      <UserIcon />
-    </span>
-  )
-}
-
-/** 페이지 상단 제목 영역 */
-export function PageHeader({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
-  return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-      <div className="min-w-0">
-        <h1 className="text-[22px] font-bold tracking-tight md:text-2xl">{title}</h1>
-        {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
-      </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
-    </div>
-  )
-}
-
-/** 페이지 코드를 받는 동안 본문 자리에 보이는 표시 (보통 순간적) */
-export function PageLoading() {
-  return <div className="grid min-h-[40vh] place-items-center text-sm text-ink-subtle">불러오는 중…</div>
 }

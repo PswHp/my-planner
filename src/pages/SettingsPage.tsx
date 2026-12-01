@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Avatar, PageHeader } from '../components/Layout'
+import { PageHeader } from '../components/PageHeader'
+import { Avatar } from '../components/UserBadge'
 import { api, type User } from '../lib/api'
 import { applyTheme, getTheme, THEMES, type ThemeId } from '../lib/theme'
 

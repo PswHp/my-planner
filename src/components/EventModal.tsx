@@ -1,12 +1,12 @@
 import { addDays } from 'date-fns'
 import { useMemo, useState } from 'react'
-import { api, CATEGORIES, CATEGORY_INFO, COLOR_HEX, type CalendarEvent, type Category, type Color } from '../lib/api'
-import { fmt, formatDuration, parseDate, timeToMin, toDateStr, toDateTimeStr } from '../lib/date'
+import { api, CATEGORIES, CATEGORY_INFO, type CalendarEvent, type Category, type Color } from '../lib/api'
+import { fmt, parseDate, timeToMin, toDateStr, toDateTimeStr } from '../lib/date'
 import { ColorPicker } from './ColorPicker'
-import { DateField, TimeField } from './DateTimePicker'
+import { BlockCategoryPicker, DurationChips, RepeatPickTarget, RepeatRangeFields, SingleRangeFields, TrashGlyph } from './EventModalFields'
 import { EventCalendarPanel } from './EventCalendarPanel'
 import { RepeatIcon } from './Icons'
-import { ALL_DAYS, MAX_REPEAT_SPAN_DAYS, RepeatDaysPicker, RepeatSummary, repeatDates, repeatProblem as rangeProblem } from './RepeatFields'
+import { ALL_DAYS, MAX_REPEAT_SPAN_DAYS, RepeatSummary, repeatDates, repeatProblem as rangeProblem } from './RepeatFields'
 import { Field, Modal } from './Modal'
 import { DeleteDialog, SeriesEditDialog } from './SeriesDialogs'
 
@@ -183,19 +183,7 @@ export function EventModal({ initial, onClose, onSaved }: { initial: Partial<Cal
             excludeId={initial.id}
             onPick={pickFromCalendar}
           >
-            {repeat && (
-              <div className="mt-3">
-                <p className="mb-1.5 text-xs font-semibold text-ink-muted">달력에서 고를 날짜</p>
-                <div className="segmented" role="tablist" aria-label="달력에서 고를 날짜">
-                  <button type="button" role="tab" aria-selected={pickTarget === 'start'} onClick={() => setPickTarget('start')}>
-                    시작일
-                  </button>
-                  <button type="button" role="tab" aria-selected={pickTarget === 'until'} onClick={() => setPickTarget('until')}>
-                    종료일
-                  </button>
-                </div>
-              </div>
-            )}
+            {repeat && <RepeatPickTarget value={pickTarget} onChange={setPickTarget} />}
           </EventCalendarPanel>
         }
         footer={
@@ -255,100 +243,34 @@ export function EventModal({ initial, onClose, onSaved }: { initial: Partial<Cal
             </div>
 
             {repeat ? (
-              <>
-                {/* 반복 기간 */}
-                <div>
-                  <p className="mb-1.5 text-xs font-semibold text-ink-muted">반복 기간</p>
-                  <div className="flex items-center gap-2">
-                    <div className="min-w-0 flex-1">
-                      <DateField label="반복 시작일" value={startDate} onChange={(v) => moveStart(v, startTime)} />
-                    </div>
-                    <span className="text-sm text-ink-subtle" aria-hidden="true">
-                      ~
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <DateField label="반복 종료일" value={until} min={startDate} onChange={setUntil} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* 요일 */}
-                <RepeatDaysPicker days={days} onChange={setDays} />
-
-                {/* 시간 */}
-                {!allDay && (
-                  <div>
-                    <p className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink-muted">
-                      시간
-                      {duration > 0 && <span className="font-medium text-ink-subtle">{formatDuration(duration)}</span>}
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <div className="min-w-0 flex-1">
-                        <TimeField label="시작 시간" value={startTime} onChange={(v) => moveStart(startDate, v)} />
-                      </div>
-                      <span className="text-sm text-ink-subtle" aria-hidden="true">
-                        ~
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <TimeField label="종료 시간" value={endTime} onChange={setEndTime} />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </>
+              <RepeatRangeFields
+                allDay={allDay}
+                startDate={startDate}
+                startTime={startTime}
+                endTime={endTime}
+                duration={duration}
+                onMoveStart={moveStart}
+                onEndTime={setEndTime}
+                until={until}
+                onUntil={setUntil}
+                days={days}
+                onDays={setDays}
+              />
             ) : (
-              <>
-                <div>
-                  <p className="mb-1.5 text-xs font-semibold text-ink-muted">시작</p>
-                  <div className="flex gap-2">
-                    <div className="min-w-0 flex-1">
-                      <DateField label="시작 날짜" value={startDate} onChange={(v) => moveStart(v, startTime)} />
-                    </div>
-                    {!allDay && (
-                      <div className="w-[8.5rem] shrink-0">
-                        <TimeField label="시작 시간" value={startTime} onChange={(v) => moveStart(startDate, v)} />
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <p className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink-muted">
-                    종료
-                    {!allDay && duration > 0 && <span className="font-medium text-ink-subtle">{formatDuration(duration)}</span>}
-                  </p>
-                  <div className="flex gap-2">
-                    <div className="min-w-0 flex-1">
-                      <DateField label="종료 날짜" value={endDate} min={startDate} onChange={setEndDate} />
-                    </div>
-                    {!allDay && (
-                      <div className="w-[8.5rem] shrink-0">
-                        <TimeField label="종료 시간" value={endTime} onChange={setEndTime} />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </>
+              <SingleRangeFields
+                allDay={allDay}
+                startDate={startDate}
+                startTime={startTime}
+                endTime={endTime}
+                duration={duration}
+                onMoveStart={moveStart}
+                onEndTime={setEndTime}
+                endDate={endDate}
+                onEndDate={setEndDate}
+              />
             )}
 
-            {!allDay && (
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="일정 길이 빠르게 정하기">
-                {[30, 60, 90, 120, 180].map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setLength(m)}
-                    aria-pressed={duration === m}
-                    className={`min-h-8 cursor-pointer rounded-full px-3 text-xs font-semibold transition active:scale-95 ${
-                      duration === m
-                        ? 'bg-brand text-on-brand'
-                        : 'bg-field text-ink-muted ring-1 ring-line hover:bg-brand-soft hover:text-brand-ink'
-                    }`}
-                  >
-                    {formatDuration(m)}
-                  </button>
-                ))}
-              </div>
-            )}
+            {!allDay && <DurationChips duration={duration} onPick={setLength} />}
 
             {repeat && <RepeatSummary from={startDate} until={until} count={count} problem={repeatProblem} noun="일정" />}
           </div>
@@ -359,28 +281,13 @@ export function EventModal({ initial, onClose, onSaved }: { initial: Partial<Cal
               종일 · 여러 날 일정은 타임 블록에 추가되지 않아요.
             </p>
           ) : (
-            <div>
-              <p className="mb-1.5 text-xs font-semibold text-ink-muted">타임 블록에도 함께 추가돼요 · 카테고리</p>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="타임 블록 카테고리">
-                {CATEGORIES.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={category === c}
-                    onClick={() => {
-                      setCategory(c)
-                      setColor(CATEGORY_INFO[c].color) // 카테고리를 고르면 일정 색도 맞춤 (아래에서 바꿀 수 있음)
-                    }}
-                    className={`flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition ${
-                      category === c ? 'border-inverse bg-inverse text-on-inverse' : 'border-line bg-field hover:bg-surface-hover'
-                    }`}
-                  >
-                    <span className="h-2 w-2 rounded-full" style={{ background: COLOR_HEX[CATEGORY_INFO[c].color] }} aria-hidden="true" />
-                    {CATEGORY_INFO[c].label}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <BlockCategoryPicker
+              category={category}
+              onPick={(c) => {
+                setCategory(c)
+                setColor(CATEGORY_INFO[c].color) // 카테고리를 고르면 일정 색도 맞춤 (아래에서 바꿀 수 있음)
+              }}
+            />
           )}
 
           <Field label="색상">
@@ -395,18 +302,3 @@ export function EventModal({ initial, onClose, onSaved }: { initial: Partial<Cal
     </>
   )
 }
-
-const TrashGlyph = () => (
-  <svg
-    width="22"
-    height="22"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
-  </svg>
-)

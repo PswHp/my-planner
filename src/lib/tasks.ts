@@ -32,3 +32,11 @@ export function dueLabel(due: string, today: string): { text: string; tone: 'ove
   const [, m, d] = due.split('-').map(Number)
   return { text: `${m}월 ${d}일까지`, tone: days <= 7 ? 'soon' : 'later' }
 }
+
+/** 할 일 우선순위 표시 (0 없음 ~ 3 높음) */
+export const PRIORITY: Record<number, { label: string; className: string }> = {
+  0: { label: '없음', className: '' },
+  1: { label: '낮음', className: 'bg-surface-muted text-ink-muted' },
+  2: { label: '보통', className: 'bg-warning-soft text-warning' },
+  3: { label: '높음', className: 'bg-danger-soft text-danger' },
+}

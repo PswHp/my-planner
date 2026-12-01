@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { PageHeader } from '../components/Layout'
+import { PageHeader } from '../components/PageHeader'
 import { PixelArt } from '../components/Pixel'
 import { COIN } from '../components/rewardSprites'
 import { type Balance, type DrawResult, type Me } from '../lib/api'

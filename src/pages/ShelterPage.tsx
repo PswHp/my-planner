@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ItemArt, itemName } from '../components/Items'
-import { BadgeMedal, PageHeader } from '../components/Layout'
+import { PageHeader } from '../components/PageHeader'
+import { BadgeMedal } from '../components/UserBadge'
 import { PixelArt } from '../components/Pixel'
 import { COIN } from '../components/rewardSprites'
 import { api, type Balance, type Me } from '../lib/api'

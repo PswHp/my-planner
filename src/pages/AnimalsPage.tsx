@@ -1,5 +1,5 @@
 import { DecoratePanel, RarityBadge } from '../components/Decorate'
-import { PageHeader } from '../components/Layout'
+import { PageHeader } from '../components/PageHeader'
 import { AnimalArt, CLOUD, FLOWER, FLOWER_PINK, GRASS, PixelArt, PixelStrip, TREE } from '../components/Pixel'
 import { findAnimal } from '../lib/animals'
 import type { Me } from '../lib/api'
