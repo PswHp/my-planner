@@ -72,9 +72,18 @@ export default function TimeBlocksPage() {
     return snapMin((e.clientY - rect.top) / PX_PER_MIN)
   }
 
+  // 터치: 끌기는 시간표 스크롤에 양보하고(touch-pan-y), 빈 곳을 '톡' 누르면 그 시각에 1시간 블록
+  // (예전엔 touch-none 이라 휴대폰에서 시간표 위를 쓸어도 스크롤이 안 되고 멈췄음)
+  // 스크롤이 시작되면 브라우저가 pointercancel 을 보내서 tap 이 지워짐
+  const tap = useRef<number | null>(null)
+
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || e.target !== e.currentTarget) return
     const m = Math.min(minFromPointer(e), 1440 - SNAP)
+    if (e.pointerType !== 'mouse') {
+      tap.current = m
+      return
+    }
     e.currentTarget.setPointerCapture(e.pointerId)
     setDrag({ anchor: m, current: m + SNAP * 2 })
   }
@@ -82,6 +91,12 @@ export default function TimeBlocksPage() {
     if (drag) setDrag({ ...drag, current: minFromPointer(e) })
   }
   const onPointerUp = () => {
+    if (tap.current !== null) {
+      const start = Math.min(tap.current, 1440 - 60)
+      tap.current = null
+      setDraft({ date, start_min: start, end_min: start + 60, title: '', category: 'work', task_id: null })
+      return
+    }
     if (!drag) return
     const { start, end } = dragToRange(drag.anchor, drag.current)
     setDrag(null)
@@ -159,11 +174,14 @@ export default function TimeBlocksPage() {
               {/* 그리드 */}
               <div
                 ref={gridRef}
-                className="relative flex-1 cursor-crosshair touch-none border-l border-line"
+                className="relative flex-1 cursor-crosshair touch-pan-y border-l border-line"
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
-                onPointerCancel={() => setDrag(null)}
+                onPointerCancel={() => {
+                  tap.current = null
+                  setDrag(null)
+                }}
                 style={{
                   backgroundImage: `linear-gradient(to bottom, var(--color-line) 1px, transparent 1px), linear-gradient(to bottom, var(--color-surface-muted) 1px, transparent 1px)`,
                   backgroundSize: `100% ${HOUR_PX}px, 100% ${HOUR_PX / 2}px`,

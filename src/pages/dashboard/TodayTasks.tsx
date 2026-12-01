@@ -21,6 +21,7 @@ const DUE_TONE = {
 /**
  * 할 일 목록 한 칸 — 남은 높이를 채우고 넘치면 따로 스크롤 (마우스로 끌어도 스크롤)
  * basis-0 이라 항목이 늘어도 카드 크기는 그대로
+ * overscroll-contain 은 마우스일 때만 — 터치에서 켜면 목록 끝에서 손가락으로 쓸 때 화면 스크롤이 멈춤
  */
 function TaskPane({ title, dot, count, children }: { title: string; dot: string; count: number; children: ReactNode }) {
   const scroll = useDragScroll<HTMLDivElement>()
@@ -35,7 +36,7 @@ function TaskPane({ title, dot, count, children }: { title: string; dot: string;
         <div
           ref={scroll.ref}
           {...scroll.props}
-          className={`h-full overflow-y-auto overscroll-contain px-1.5 select-none ${
+          className={`h-full overflow-y-auto px-1.5 pointer-fine:overscroll-contain select-none ${
             scroll.more.up || scroll.more.down ? (scroll.dragging ? 'cursor-grabbing' : 'cursor-grab') : ''
           }`}
         >
