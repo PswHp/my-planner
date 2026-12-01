@@ -43,7 +43,7 @@ export default function TimeBlocksPage() {
   const load = useCallback(() => {
     Promise.all([
       api.get<TimeBlock[]>(`/blocks?from=${date}&to=${date}`),
-      api.get<Task[]>('/tasks'),
+      api.get<Task[]>('/tasks?open=1'), // 미완료만 씀 (완료된 연결 할 일은 BlockModal 이 따로 표시)
       api.get<CalendarEvent[]>(`/events?from=${date}&to=${date}`),
     ])
       .then(([b, t, e]) => {

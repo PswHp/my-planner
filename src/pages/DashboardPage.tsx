@@ -37,6 +37,8 @@ export default function DashboardPage({
   const lastToday = useRef(today)
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
+  // 연속 달성 — 할 일을 1개 이상 완료한 날이 며칠 연속인지 (오늘 아직 없으면 어제까지 기준, /api/tasks/streak)
+  const [streak, setStreak] = useState({ count: 0, doneToday: false })
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<Partial<CalendarEvent> | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
@@ -62,15 +64,26 @@ export default function DashboardPage({
   const from = toDateStr(days[0])
   const to = toDateStr(days[days.length - 1])
 
+  // 할 일: 미완료 전부(지난 · 다가오는 · 기한 없음) + 마감이 (보이는 달력 ∪ 이번 주)인 완료
+  //  → 오늘 끝낸 일 · 이번 주 진행률 · 달력 점 표시를 예전처럼 계산. 연속 달성은 완료 이력 전체가 필요해 서버에서 계산
+  const weekStart = toDateStr(startOfWeek(parseDate(today)))
+  const weekEnd = toDateStr(endOfWeek(parseDate(today)))
+  const taskFrom = from < weekStart ? from : weekStart
+  const taskTo = to > weekEnd ? to : weekEnd
   const load = useCallback(() => {
-    Promise.all([api.get<CalendarEvent[]>(`/events?from=${from}&to=${to}`), api.get<Task[]>('/tasks')])
-      .then(([e, t]) => {
+    Promise.all([
+      api.get<CalendarEvent[]>(`/events?from=${from}&to=${to}`),
+      api.get<Task[]>(`/tasks?open=1&from=${taskFrom}&to=${taskTo}`),
+      api.get<{ count: number; doneToday: boolean }>(`/tasks/streak?today=${today}`),
+    ])
+      .then(([e, t, s]) => {
         setEvents(e)
         setTasks(t)
+        setStreak(s)
         setError(null)
       })
       .catch((e) => setError(e.message))
-  }, [from, to])
+  }, [from, to, taskFrom, taskTo, today])
 
   useEffect(load, [load])
   useDataChanged(load) // 상단 바에서 추가하면 다시 불러오기
@@ -136,20 +149,6 @@ export default function DashboardPage({
       total: inWeek.length,
       pct: inWeek.length ? Math.round((done / inWeek.length) * 100) : 0,
     }
-  }, [tasks])
-
-  // 연속 달성 — 할 일을 1개 이상 완료한 날이 며칠 연속인지 (오늘 아직 없으면 어제까지 기준)
-  const streak = useMemo(() => {
-    const doneDays = new Set(tasks.filter((t) => t.completed_at).map((t) => t.completed_at!.slice(0, 10)))
-    let d = new Date()
-    const doneToday = doneDays.has(toDateStr(d))
-    if (!doneToday) d = addDays(d, -1)
-    let count = 0
-    while (doneDays.has(toDateStr(d))) {
-      count++
-      d = addDays(d, -1)
-    }
-    return { count, doneToday }
   }, [tasks])
 
   return (

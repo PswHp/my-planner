@@ -62,18 +62,18 @@ export function EventCalendarPanel({
     }
   }, [from, to, kind])
 
-  // 할 일은 기간 조회가 없어 한 번만 전체를 불러옴
+  // 할 일: 보이는 달(앞뒤 주 포함)이 마감인 것만 (완료 포함) — 달을 옮기면 다시
   useEffect(() => {
     if (kind !== 'task') return
     let alive = true
     api
-      .get<Task[]>('/tasks')
+      .get<Task[]>(`/tasks?from=${from}&to=${to}`)
       .then((t) => alive && setTasks(t))
       .catch(() => alive && setTasks([]))
     return () => {
       alive = false
     }
-  }, [kind])
+  }, [from, to, kind])
 
   const busy = useMemo(() => {
     const set = new Set<string>()

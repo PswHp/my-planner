@@ -9,8 +9,11 @@ import { PageHeader } from '../components/Layout'
 import { Field, Modal } from '../components/Modal'
 import { api, type Task } from '../lib/api'
 import { fmt, parseDate, toDateStr, toDateTimeStr, todayStr } from '../lib/date'
+import { useToday } from '../lib/useToday'
 
 type Filter = 'all' | 'active' | 'done'
+/** 완료 이력 한 번에 불러오는 개수 */
+const DONE_PAGE = 50
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: '전체' },
   { key: 'active', label: '진행 중' },
@@ -31,24 +34,53 @@ export default function TasksPage() {
   const [deleting, setDeleting] = useState<Task | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  const today = useToday()
+  // 완료 이력 — '완료' 탭을 처음 열 때 불러오고 '더 보기'로 이어서 (null = 아직 안 불러옴)
+  const [doneTasks, setDoneTasks] = useState<Task[] | null>(null)
+  const [doneMore, setDoneMore] = useState(false)
+  const [doneLoading, setDoneLoading] = useState(false)
+  const doneLoaded = doneTasks !== null
+
+  /** 완료 이력 한 쪽 (reset: 처음부터 다시) */
+  const loadDone = useCallback((after: Task | null) => {
+    setDoneLoading(true)
+    const cursor = after ? `&before=${encodeURIComponent(after.completed_at ?? '')}&beforeId=${encodeURIComponent(after.id)}` : ''
+    api
+      .get<Task[]>(`/tasks?done=1&limit=${DONE_PAGE}${cursor}`)
+      .then((page) => {
+        setDoneTasks((prev) => (after && prev ? [...prev, ...page] : page))
+        setDoneMore(page.length === DONE_PAGE)
+        setError(null)
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setDoneLoading(false))
+  }, [])
+
+  // 진행 중 · 전체 탭: 미완료 전부 + 오늘 이후 마감 · 기한 없는 완료 항목 (기한이 지난 완료 항목은 '완료' 탭에서만 보임)
   const load = useCallback(() => {
     api
-      .get<Task[]>('/tasks')
+      .get<Task[]>(`/tasks?open=1&undated=1&from=${today}&to=9999-12-31`)
       .then((t) => {
         setTasks(t)
         setError(null)
       })
       .catch((e) => setError(e.message))
-  }, [])
+    if (doneLoaded) loadDone(null)
+  }, [today, doneLoaded, loadDone])
   useEffect(load, [load])
   useDataChanged(load) // 상단 바에서 추가하면 다시 불러오기
 
-  const today = todayStr()
+  useEffect(() => {
+    if (filter === 'done' && !doneLoaded) loadDone(null)
+  }, [filter, doneLoaded, loadDone])
 
   const toggle = async (t: Task) => {
     const done = !t.done
     const completed_at = done ? toDateTimeStr(new Date()) : null
-    setTasks((ts) => ts.map((x) => (x.id === t.id ? { ...x, done: done ? 1 : 0, completed_at } : x)))
+    const updated: Task = { ...t, done: (done ? 1 : 0) as Task['done'], completed_at }
+    // 진행 중 · 전체 목록과 완료 이력 둘 다 바로 반영 (완료 탭에서 되돌린 항목은 진행 중 목록에 없을 수 있음)
+    setTasks((ts) => (ts.some((x) => x.id === t.id) ? ts.map((x) => (x.id === t.id ? updated : x)) : [...ts, updated]))
+    setDoneTasks((ds) => (ds === null ? ds : done ? [updated, ...ds.filter((x) => x.id !== t.id)] : ds.filter((x) => x.id !== t.id)))
     try {
       await api.patch(`/tasks/${t.id}`, { done, completed_at })
     } catch (e) {
@@ -63,10 +95,7 @@ export default function TasksPage() {
       if (filter === 'done') return !!t.done
       return true
     })
-    if (filter === 'done') {
-      const sorted = [...visible].sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? ''))
-      return [{ title: '완료한 할 일', items: sorted }]
-    }
+    if (filter === 'done') return doneTasks === null ? [] : [{ title: '완료한 할 일', items: doneTasks }] // 서버가 최근 완료 순으로 줌
     const tomorrow = toDateStr(addDays(new Date(), 1))
     const buckets = [
       // always: 할 일이 없어도 항상 보이는 묶음
@@ -91,7 +120,7 @@ export default function TasksPage() {
     // 어느 묶음에도 해당하지 않는 할 일(기한이 지난 완료 항목)은 '완료' 탭에서만 보입니다
     for (const t of visible) buckets.find((b) => b.test(t))?.items.push(t)
     return buckets.filter((b) => b.items.length > 0 || ('always' in b && b.always))
-  }, [tasks, filter, today])
+  }, [tasks, doneTasks, filter, today])
 
   const openCount = tasks.filter((t) => !t.done).length
 
@@ -111,7 +140,9 @@ export default function TasksPage() {
 
       {error && <p className="alert-error mb-4">{error}</p>}
 
-      {groups.length === 0 && (
+      {filter === 'done' && !doneLoaded && <p className="py-10 text-center text-sm text-ink-subtle">불러오는 중…</p>}
+
+      {groups.length === 0 && (filter !== 'done' || doneLoaded) && (
         <div className="card py-14 text-center">
           <p className="text-2xl" aria-hidden="true">
             🌱
@@ -184,6 +215,15 @@ export default function TasksPage() {
           </section>
         ))}
       </div>
+
+      {/* 완료 이력 이어서 보기 — 오래된 완료 항목까지 */}
+      {filter === 'done' && doneMore && doneTasks && (
+        <div className="mt-4 text-center">
+          <button type="button" className="btn-secondary" disabled={doneLoading} onClick={() => loadDone(doneTasks[doneTasks.length - 1])}>
+            {doneLoading ? '불러오는 중…' : '더 보기'}
+          </button>
+        </div>
+      )}
 
       {deleting && (
         <DeleteDialog

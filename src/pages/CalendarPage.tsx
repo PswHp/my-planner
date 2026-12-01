@@ -29,7 +29,7 @@ export default function CalendarPage() {
   const load = useCallback(() => {
     Promise.all([
       api.get<CalendarEvent[]>(`/events?from=${from}&to=${to}`),
-      api.get<Task[]>('/tasks'),
+      api.get<Task[]>(`/tasks?open=1&from=${from}&to=${to}`), // 미완료 전부 + 보이는 기간이 마감인 완료
       api.get<TimeBlock[]>(`/blocks?from=${from}&to=${to}`),
     ])
       .then(([e, t, b]) => {
