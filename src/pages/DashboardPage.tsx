@@ -2,10 +2,12 @@ import { addDays, eachDayOfInterval, endOfMonth, endOfWeek, isSameMonth, startOf
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { HelpIcon } from '../components/Icons'
 import { api, type CalendarEvent, type Me, type Task } from '../lib/api'
-import { parseDate, toDateStr, toDateTimeStr } from '../lib/date'
+import { parseDate, toDateStr } from '../lib/date'
+import { keepChecked, useTaskToggle } from '../lib/useTaskToggle'
 import { useToday } from '../lib/useToday'
 import { datedTasksForToday, tasksDueOn, undatedOpenTasks } from '../lib/tasks'
 import { EventModal } from '../components/EventModal'
+import { TaskModal } from '../components/TaskModal'
 import { Guide } from '../components/Guide'
 import { guideSeen, markGuideSeen } from '../lib/guide'
 import { useDataChanged, useQuickAddDate } from '../lib/quickAdd'
@@ -42,8 +44,7 @@ export default function DashboardPage({
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<Partial<CalendarEvent> | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
-  // 이 화면에서 체크한 할 일 — 마감이 오늘이 아니어도 줄 그은 채 그 자리에 남겨 둠 (바로 사라지면 뭘 눌렀는지 헷갈림)
-  const [checkedHere, setCheckedHere] = useState<ReadonlySet<string>>(new Set())
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
 
   // 이 브라우저에서 처음이면 사용법 안내 (일일 보상 창이 닫힌 뒤)
   useEffect(() => {
@@ -113,35 +114,14 @@ export default function DashboardPage({
 
   // 오늘의 할 일 카드는 달력에서 고른 날과 관계없이 항상 오늘 기준
   // 기한 지난 일 → 오늘 마감 → 다가오는 일 → 오늘 끝낸 일
-  // 여기서 체크한 일은 미완료로 쳐서 순서 · 자리를 고른 뒤, 실제(완료) 상태로 바꿔서 보여 줌
-  const [dayTasks, undatedTasks] = useMemo(() => {
-    const byId = new Map(tasks.map((t) => [t.id, t]))
-    const asOpen = tasks.map((t) => (checkedHere.has(t.id) ? { ...t, done: 0 as const } : t))
-    const real = (list: Task[]) => list.map((t) => byId.get(t.id)!)
-    // 기한 없는 할 일은 미완료만 (여기서 체크한 것은 함께 남김)
-    return [real(datedTasksForToday(asOpen, today)), real(undatedOpenTasks(asOpen))]
-  }, [tasks, today, checkedHere])
-
-  /** 할 일 완료 체크 · 해제 — 화면에 먼저 반영하고 저장 (실패하면 다시 불러옴) */
-  const toggleTask = async (t: Task) => {
-    const done = !t.done
-    const completed_at = done ? toDateTimeStr(new Date()) : null
-    setTasks((ts) => ts.map((x) => (x.id === t.id ? { ...x, done: (done ? 1 : 0) as Task['done'], completed_at } : x)))
-    setCheckedHere((s) => {
-      const next = new Set(s)
-      if (done) next.add(t.id)
-      else next.delete(t.id)
-      return next
-    })
-    try {
-      await api.patch(`/tasks/${t.id}`, { done, completed_at })
-      // 연속 달성은 서버가 계산하므로 다시 받아옴
-      setStreak(await api.get<{ count: number; doneToday: boolean }>(`/tasks/streak?today=${today}`))
-    } catch (e) {
-      setError((e as Error).message)
-      load()
-    }
-  }
+  // 여기서 체크한 일은 목록에서 빠지지 않고 줄 그은 채 남음 (연속 달성은 서버가 계산하므로 저장 뒤 다시 받아옴)
+  const refreshStreak = useCallback(async () => {
+    setStreak(await api.get<{ count: number; doneToday: boolean }>(`/tasks/streak?today=${today}`))
+  }, [today])
+  const { toggle: toggleTask, checked } = useTaskToggle({ setTasks, onError: setError, reload: load, afterSave: refreshStreak })
+  const dayTasks = useMemo(() => keepChecked(tasks, checked, (ts) => datedTasksForToday(ts, today)), [tasks, checked, today])
+  // 기한 없는 미완료 할 일 — 항상 함께 표시
+  const undatedTasks = useMemo(() => keepChecked(tasks, checked, undatedOpenTasks), [tasks, checked])
   // 다른 날을 골랐을 때 일정 칸에 '이날 마감 할 일 N개'로만 알려 줌 (할 일 카드는 항상 오늘 기준)
   const selectedDueCount = useMemo(() => (selected === today ? 0 : tasksDueOn(tasks, selected).length), [tasks, selected, today])
 
@@ -218,7 +198,15 @@ export default function DashboardPage({
           />
         </section>
 
-        <TodayTasks className="xl:col-span-7" date={today} today={today} tasks={dayTasks} undated={undatedTasks} onToggle={toggleTask} />
+        <TodayTasks
+          className="xl:col-span-7"
+          date={today}
+          today={today}
+          tasks={dayTasks}
+          undated={undatedTasks}
+          onToggle={toggleTask}
+          onOpen={setEditingTask}
+        />
 
         <div className="grid content-start gap-4 md:gap-5 xl:col-span-5">
           <PetCard user={user} onUserPatch={onUserPatch} />
@@ -228,6 +216,17 @@ export default function DashboardPage({
           </div>
         </div>
       </div>
+
+      {editingTask && (
+        <TaskModal
+          task={editingTask}
+          onClose={() => setEditingTask(null)}
+          onSaved={() => {
+            setEditingTask(null)
+            load()
+          }}
+        />
+      )}
 
       {editing && (
         <EventModal

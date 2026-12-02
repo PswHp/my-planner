@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { api, CATEGORY_INFO, COLOR_HEX, type Task, type TimeBlock } from '../lib/api'
 import { fmt, minToTime, parseDate, toDateTimeStr } from '../lib/date'
+import { DoneBadge, TaskRow } from './TaskRow'
 
 /* 캘린더 화면 오른쪽: 선택한 날의 타임 블록 · 할 일 */
 
@@ -44,12 +45,18 @@ export function DayTasks({
   tasks,
   undated,
   onAdded,
+  onToggle,
+  onOpen,
 }: {
   date: string
   tasks: Task[]
   /** 기한 없는 미완료 할 일 (오늘일 때만) */
   undated: Task[]
   onAdded: () => void
+  /** 체크박스를 눌러 완료 · 되돌리기 */
+  onToggle: (t: Task) => void
+  /** 할 일을 누르면 수정 창 */
+  onOpen: (t: Task) => void
 }) {
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
@@ -77,36 +84,34 @@ export function DayTasks({
       {tasks.length === 0 && undated.length === 0 && (
         <p className="rounded-control bg-surface-muted py-5 text-center text-sm text-ink-subtle">이 날 마감인 할 일이 없습니다</p>
       )}
-      <ul className="space-y-0.5">
-        {tasks.map((t) => {
-          return (
-            <li key={t.id}>
-              <div className="flex min-h-10 items-start gap-2.5 rounded-control px-2 py-2">
-                <span
-                  className={`mt-[7px] h-2 w-2 shrink-0 rounded-full ${t.done ? 'bg-line-strong' : 'bg-brand-accent'}`}
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 flex-1">
-                  <span className={`block truncate text-sm ${t.done ? 'text-ink-subtle line-through' : ''}`}>{t.title}</span>
-                </span>
-                {t.priority === 3 && !t.done && (
-                  <span className="rounded bg-danger-soft px-1.5 py-px text-[11px] font-medium text-danger">높음</span>
-                )}
-                {t.done ? <span className="sr-only">(완료)</span> : null}
-              </div>
-            </li>
-          )
-        })}
+      <ul className="space-y-1">
+        {tasks.map((t) => (
+          <TaskRow
+            key={t.id}
+            task={t}
+            frame="border-line bg-field"
+            badge={t.done ? <DoneBadge /> : null}
+            onToggle={onToggle}
+            onOpen={onOpen}
+          />
+        ))}
       </ul>
       {undated.length > 0 && (
-        <div className="mt-2">
-          <p className="mb-1 px-2 text-xs font-semibold text-ink-subtle">기한 없음</p>
-          <ul className="space-y-0.5">
+        <div className="mt-3">
+          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-subtle">
+            <span className="h-1.5 w-1.5 rounded-full bg-point-purple" aria-hidden="true" />
+            기한 없음
+          </p>
+          <ul className="space-y-1">
             {undated.map((t) => (
-              <li key={t.id} className="flex min-h-10 items-start gap-2.5 rounded-control px-2 py-2">
-                <span className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-point-purple" aria-hidden="true" />
-                <span className="block min-w-0 flex-1 truncate text-sm">{t.title}</span>
-              </li>
+              <TaskRow
+                key={t.id}
+                task={t}
+                frame="border-dashed border-line-strong"
+                badge={t.done ? <DoneBadge /> : null}
+                onToggle={onToggle}
+                onOpen={onOpen}
+              />
             ))}
           </ul>
         </div>

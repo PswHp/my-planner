@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ClipboardIcon } from '../../components/Icons'
 import { PixelArt, SPROUT } from '../../components/Pixel'
+import { DoneBadge, TaskRow } from '../../components/TaskRow'
 import { type Task } from '../../lib/api'
 import { fmt, parseDate } from '../../lib/date'
 import { dueLabel } from '../../lib/tasks'
@@ -56,51 +57,6 @@ function TaskPane({ title, dot, count, children }: { title: string; dot: string;
   )
 }
 
-/**
- * 완료 체크박스 — 둥근 네모 칸, 누르면 브랜드색으로 차오르고 체크 표시가 그려짐
- * 눌리는 범위는 칸보다 넉넉하게(-m-1.5 p-1.5) 잡아 손가락으로도 쉽게 누를 수 있게 함
- */
-function CheckBox({ checked, title, onToggle }: { checked: boolean; title: string; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={checked}
-      aria-label={`${title} 완료`}
-      onClick={onToggle}
-      // 목록을 끌어서 스크롤하는 동작과 섞이지 않도록
-      onPointerDown={(e) => e.stopPropagation()}
-      className="group -m-1.5 shrink-0 cursor-pointer rounded-lg p-1.5 focus-visible:outline-2 focus-visible:outline-brand"
-    >
-      <span
-        className={`grid h-5 w-5 place-items-center rounded-md border-2 transition duration-200 group-active:scale-90 motion-reduce:transition-none ${
-          checked
-            ? 'border-brand bg-brand text-on-brand'
-            : 'border-line-strong bg-surface group-hover:border-brand group-hover:bg-brand-soft'
-        }`}
-      >
-        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
-          <path
-            d="M3.5 8.5l3 3 6-6.5"
-            stroke="currentColor"
-            strokeWidth="2.25"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray="16"
-            strokeDashoffset={checked ? 0 : 16}
-            className="transition-[stroke-dashoffset] delay-75 duration-200 motion-reduce:transition-none"
-          />
-        </svg>
-      </span>
-    </button>
-  )
-}
-
-/** 완료된 할 일 오른쪽 표시 */
-const DoneBadge = () => (
-  <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-ink">완료</span>
-)
-
 export function TodayTasks({
   className = '',
   date,
@@ -108,6 +64,7 @@ export function TodayTasks({
   tasks,
   undated,
   onToggle,
+  onOpen,
 }: {
   className?: string
   date: string
@@ -117,6 +74,8 @@ export function TodayTasks({
   undated: Task[]
   /** 체크박스를 눌러 완료 · 되돌리기 */
   onToggle: (t: Task) => void
+  /** 할 일을 누르면 수정 창 */
+  onOpen: (t: Task) => void
 }) {
   const isToday = date === today
   const done = tasks.filter((t) => t.done).length
@@ -147,26 +106,24 @@ export function TodayTasks({
               {tasks.map((t) => {
                 const due = t.done ? null : dueLabel(t.due_date!, today)
                 return (
-                  <li
+                  <TaskRow
                     key={t.id}
-                    className={`flex min-h-10 items-center gap-2.5 rounded-[10px] border px-3 py-2 text-sm ${t.done ? 'border-transparent' : 'border-line bg-field'}`}
-                  >
-                    <CheckBox checked={!!t.done} title={t.title} onToggle={() => onToggle(t)} />
-                    <span
-                      className={`line-clamp-2 min-w-0 flex-1 leading-snug transition-colors ${t.done ? 'text-ink-subtle line-through decoration-2' : ''}`}
-                    >
-                      {t.title}
-                    </span>
-                    {due ? (
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${DUE_TONE[due.tone]}`}
-                      >
-                        {due.text}
-                      </span>
-                    ) : (
-                      <DoneBadge />
-                    )}
-                  </li>
+                    task={t}
+                    frame="border-line bg-field"
+                    onToggle={onToggle}
+                    onOpen={onOpen}
+                    badge={
+                      due ? (
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${DUE_TONE[due.tone]}`}
+                        >
+                          {due.text}
+                        </span>
+                      ) : (
+                        <DoneBadge />
+                      )
+                    }
+                  />
                 )
               })}
             </TaskPane>
@@ -179,24 +136,22 @@ export function TodayTasks({
           {undated.length > 0 && (
             <TaskPane title="기한 없음" dot="bg-point-purple" count={undatedOpen}>
               {undated.map((t) => (
-                <li
+                <TaskRow
                   key={t.id}
-                  className={`flex min-h-10 items-center gap-2.5 rounded-[10px] border px-3 py-2 text-sm ${t.done ? 'border-transparent' : 'border-dashed border-line-strong'}`}
-                >
-                  <CheckBox checked={!!t.done} title={t.title} onToggle={() => onToggle(t)} />
-                  <span
-                    className={`line-clamp-2 min-w-0 flex-1 leading-snug transition-colors ${t.done ? 'text-ink-subtle line-through decoration-2' : ''}`}
-                  >
-                    {t.title}
-                  </span>
-                  {t.done ? (
-                    <DoneBadge />
-                  ) : (
-                    <span className="shrink-0 rounded-full bg-point-purple-soft px-2 py-0.5 text-[11px] font-semibold text-point-purple-ink">
-                      기한 없음
-                    </span>
-                  )}
-                </li>
+                  task={t}
+                  frame="border-dashed border-line-strong"
+                  onToggle={onToggle}
+                  onOpen={onOpen}
+                  badge={
+                    t.done ? (
+                      <DoneBadge />
+                    ) : (
+                      <span className="shrink-0 rounded-full bg-point-purple-soft px-2 py-0.5 text-[11px] font-semibold text-point-purple-ink">
+                        기한 없음
+                      </span>
+                    )
+                  }
+                />
               ))}
             </TaskPane>
           )}

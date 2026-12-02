@@ -2,6 +2,7 @@ import { addDays, addMonths, eachDayOfInterval, endOfMonth, endOfWeek, isSameMon
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { DayBlocks, DayTasks } from '../components/CalendarDayPanels'
 import { EventModal } from '../components/EventModal'
+import { TaskModal } from '../components/TaskModal'
 import { useDataChanged, useQuickAddDate } from '../lib/quickAdd'
 import { ChevronDown, ChevronLeft, ChevronRight, RepeatIcon } from '../components/Icons'
 import { MonthPickerDialog } from '../components/DateTimePicker'
@@ -9,6 +10,7 @@ import { PageHeader } from '../components/PageHeader'
 import { api, COLOR_HEX, type CalendarEvent, type Task, type TimeBlock } from '../lib/api'
 import { fmt, parseDate, toDateStr, todayStr } from '../lib/date'
 import { tasksDueOn, undatedOpenTasks } from '../lib/tasks'
+import { keepChecked, useTaskToggle } from '../lib/useTaskToggle'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -18,6 +20,7 @@ export default function CalendarPage() {
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
   const [editing, setEditing] = useState<Partial<CalendarEvent> | null>(null)
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [pickingMonth, setPickingMonth] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [blocks, setBlocks] = useState<TimeBlock[]>([])
@@ -42,6 +45,7 @@ export default function CalendarPage() {
   }, [from, to])
 
   useEffect(load, [load])
+  const { toggle: toggleTask, checked } = useTaskToggle({ setTasks, onError: setError, reload: load })
   useDataChanged(load) // 상단 바에서 추가하면 다시 불러오기
   useQuickAddDate(selected) // 상단 바 '+ 추가'의 기준 날짜
 
@@ -68,10 +72,13 @@ export default function CalendarPage() {
   const today = todayStr()
 
   // 선택한 날짜가 마감인 할 일만 (그 이전에 기한이 지난 할 일은 표시하지 않음)
-  const dayTasks = useMemo(() => tasksDueOn(tasks, selected), [tasks, selected])
+  const dayTasks = useMemo(() => keepChecked(tasks, checked, (ts) => tasksDueOn(ts, selected)), [tasks, checked, selected])
 
   // 기한 없는 미완료 할 일 — 오늘을 보고 있을 때만 함께 표시
-  const undatedTasks = useMemo(() => (selected === today ? undatedOpenTasks(tasks) : []), [tasks, selected, today])
+  const undatedTasks = useMemo(
+    () => (selected === today ? keepChecked(tasks, checked, undatedOpenTasks) : []),
+    [tasks, checked, selected, today],
+  )
 
   // 달력을 좌우로 밀면 이전 · 다음 달로 (세로 스크롤과 구분하려고 가로 이동이 충분히 클 때만)
   const swipeFrom = useRef<{ x: number; y: number } | null>(null)
@@ -270,9 +277,20 @@ export default function CalendarPage() {
 
           <DayBlocks date={selected} blocks={blocks.filter((b) => b.date === selected)} />
 
-          <DayTasks date={selected} tasks={dayTasks} undated={undatedTasks} onAdded={load} />
+          <DayTasks date={selected} tasks={dayTasks} undated={undatedTasks} onAdded={load} onToggle={toggleTask} onOpen={setEditingTask} />
         </div>
       </div>
+
+      {editingTask && (
+        <TaskModal
+          task={editingTask}
+          onClose={() => setEditingTask(null)}
+          onSaved={() => {
+            setEditingTask(null)
+            load()
+          }}
+        />
+      )}
 
       {editing && (
         <EventModal
