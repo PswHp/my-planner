@@ -1,7 +1,8 @@
-import { addDays, addMonths, eachDayOfInterval, endOfMonth, endOfWeek, isSameMonth, startOfMonth, startOfWeek } from 'date-fns'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { addDays, addMonths, isSameMonth, startOfMonth } from 'date-fns'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { fmt, parseDate, toDateStr, todayStr } from '../lib/date'
+import { useBottomSheet } from '../lib/useBottomSheet'
+import { fmt, monthGridDays, parseDate, toDateStr, todayStr } from '../lib/date'
 import { CalendarIcon, ChevronLeft, ChevronRight, ClockIcon } from './Icons'
 
 /* ==========================================================================
@@ -38,24 +39,25 @@ function PickerSheet({
   children: ReactNode
   footer?: ReactNode
 }) {
-  const ref = useRef<HTMLDivElement>(null)
+  const { sheetRef: ref, backdropRef, close } = useBottomSheet(onClose)
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus()
     // 캡처 단계에서 Esc를 가로채 뒤의 일정 모달까지 닫히지 않게 함
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       e.stopPropagation()
-      onClose()
+      close()
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [onClose])
+  }, [close, ref])
 
   // body에 직접 그려서 <label> 안에서 열려도 클릭이 입력 버튼으로 다시 전달되지 않게 함
   return createPortal(
     <div
+      ref={backdropRef}
       className="fixed inset-0 z-[60] flex animate-fade-in items-end justify-center bg-scrim/35 sm:items-center sm:p-4"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <div
         ref={ref}
@@ -219,7 +221,7 @@ function DatePickerDialog({
 }) {
   const [month, setMonth] = useState(() => startOfMonth(value ? parseDate(value) : new Date()))
   const today = todayStr()
-  const days = eachDayOfInterval({ start: startOfWeek(month), end: endOfWeek(endOfMonth(month)) })
+  const days = monthGridDays(month) // 항상 6주
   const quick: [string, string][] = [
     ['오늘', today],
     ['내일', toDateStr(addDays(new Date(), 1))],

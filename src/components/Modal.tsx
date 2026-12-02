@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { useBottomSheet } from '../lib/useBottomSheet'
 
 interface Props {
   title: string
@@ -9,20 +10,26 @@ interface Props {
   aside?: ReactNode
 }
 
-/** 입력용 모달 — 모바일에서는 바텀시트, PC에서는 중앙 카드 */
+/**
+ * 입력용 모달 — 모바일에서는 바텀시트, PC에서는 중앙 카드
+ * 모바일: 아무 곳이나 잡고 끌어내리면 닫힘. 손잡이와 제목 줄은 내용을 스크롤해도 위에 고정됩니다.
+ */
 export function Modal({ title, onClose, children, footer, aside }: Props) {
+  const { sheetRef, backdropRef, close } = useBottomSheet(onClose)
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [close])
 
   return (
     <div
+      ref={backdropRef}
       className="fixed inset-0 z-50 flex animate-fade-in items-end justify-center bg-scrim/35 sm:items-center sm:p-4"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <div
+        ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -37,7 +44,7 @@ export function Modal({ title, onClose, children, footer, aside }: Props) {
           <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line-strong sm:hidden" aria-hidden="true" />
           <div className="flex shrink-0 items-center justify-between px-5 pt-3 pb-2 sm:pt-5">
             <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-            <button className="btn-ghost btn-icon -mr-2" onClick={onClose} aria-label="닫기">
+            <button className="btn-ghost btn-icon -mr-2" onClick={close} aria-label="닫기">
               <svg
                 width="18"
                 height="18"

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { api, type Me } from '../lib/api'
 import { SITE } from '../lib/site'
@@ -29,6 +29,7 @@ import { TopBar } from './TopBar'
 import { PageLoading } from './PageHeader'
 import { Avatar, BadgeMedal, displayName } from './UserBadge'
 import { switchMode, useMode } from '../lib/mode'
+import { useBottomSheet } from '../lib/useBottomSheet'
 
 /**
  * 내비게이션 메뉴 정의 — 메뉴를 추가/변경할 때는 이 배열만 수정하면
@@ -305,106 +306,112 @@ function MobileTabBar({ onOpenMenu, menuOpen }: { onOpenMenu: () => void; menuOp
    모바일 전체 메뉴 (바텀시트) — 하단 탭에 없는 기능 모음
 --------------------------------------------------------------------------- */
 function MobileMenu({ user, onClose, onLogout }: { user: Me; onClose: () => void; onLogout: () => void }) {
-  const sheetRef = useRef<HTMLDivElement>(null)
+  // md 미만에서만 보이는 메뉴라 그 크기 전체에서 바텀시트로 동작 (아무 곳이나 끌어내리면 닫힘)
+  const { sheetRef, backdropRef, close } = useBottomSheet(onClose, '(max-width: 767px)')
 
   useEffect(() => {
     sheetRef.current?.querySelector<HTMLElement>('a, button')?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [close, sheetRef])
 
   const rowBase = 'flex min-h-12 w-full items-center gap-3 rounded-control px-3 text-sm font-medium transition'
   const row = `${rowBase} text-ink hover:bg-surface-hover`
 
   return (
     <div
+      ref={backdropRef}
       className="fixed inset-0 z-50 flex animate-fade-in items-end bg-scrim/35 md:hidden"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      onMouseDown={(e) => e.target === e.currentTarget && close()}
     >
       <div
         ref={sheetRef}
         role="dialog"
         aria-modal="true"
         aria-label="전체 메뉴"
-        className="max-h-[85dvh] w-full animate-sheet-in overflow-y-auto rounded-t-sheet bg-surface px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-pop"
+        className="flex max-h-[85dvh] w-full animate-sheet-in flex-col overflow-hidden rounded-t-sheet bg-surface shadow-pop"
       >
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-strong" aria-hidden="true" />
-
-        <Link
-          to="/settings"
-          className="mb-3 flex items-center gap-3 rounded-card bg-field p-3 ring-1 ring-line transition hover:bg-surface-hover"
-        >
-          <Avatar user={user} size={44} />
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1 truncate font-semibold">
-              <span className="truncate">{displayName(user)}</span>
-              <BadgeMedal rank={user.badge} />
-            </span>
-            <span className="block truncate text-xs text-ink-subtle">{user.email}</span>
-          </span>
-          <ChevronRight />
-        </Link>
-
-        <ModeSwitchRow />
-        <MenuSoundRow />
-
-        <div className="space-y-0.5">
-          {PLANNER_NAV.filter((n) => !n.tab).map((n) => (
-            <Link key={n.to} to={n.to} className={row}>
-              <span className="text-brand">{n.icon}</span>
-              {n.label}
-            </Link>
-          ))}
+        {/* 손잡이는 스크롤 영역 밖에 두어 내용을 내려도 위에 그대로 */}
+        <div className="shrink-0 px-4 pt-2 pb-3" aria-hidden="true">
+          <div className="mx-auto h-1 w-10 rounded-full bg-line-strong" />
         </div>
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <Link
+            to="/settings"
+            className="mb-3 flex items-center gap-3 rounded-card bg-field p-3 ring-1 ring-line transition hover:bg-surface-hover"
+          >
+            <Avatar user={user} size={44} />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1 truncate font-semibold">
+                <span className="truncate">{displayName(user)}</span>
+                <BadgeMedal rank={user.badge} />
+              </span>
+              <span className="block truncate text-xs text-ink-subtle">{user.email}</span>
+            </span>
+            <ChevronRight />
+          </Link>
 
-        {/* 게임 묶음 */}
-        <div className="mt-2 space-y-0.5 border-t border-line pt-2">
-          {GAME_NAV.map((n) => (
-            <Link key={n.to} to={n.to} className={row}>
-              <span className="text-brand">{n.icon}</span>
-              {n.label}
+          <ModeSwitchRow />
+          <MenuSoundRow />
+
+          <div className="space-y-0.5">
+            {PLANNER_NAV.filter((n) => !n.tab).map((n) => (
+              <Link key={n.to} to={n.to} className={row}>
+                <span className="text-brand">{n.icon}</span>
+                {n.label}
+              </Link>
+            ))}
+          </div>
+
+          {/* 게임 묶음 */}
+          <div className="mt-2 space-y-0.5 border-t border-line pt-2">
+            {GAME_NAV.map((n) => (
+              <Link key={n.to} to={n.to} className={row}>
+                <span className="text-brand">{n.icon}</span>
+                {n.label}
+              </Link>
+            ))}
+          </div>
+
+          <p className="mt-3 mb-2 px-3 text-xs font-semibold text-ink-subtle">준비 중이에요</p>
+          <ul className="grid grid-cols-4 gap-2">
+            {SOON.map((s) => (
+              <li
+                key={s.label}
+                aria-disabled="true"
+                className="flex flex-col items-center gap-1 rounded-control bg-surface-muted py-3 text-[11px] font-medium text-ink-subtle"
+              >
+                <span className="opacity-70">{s.icon}</span>
+                {s.label}
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-3 space-y-0.5 border-t border-line pt-2">
+            <Link to="/settings" className={row}>
+              <span className="text-ink-muted">
+                <GearIcon />
+              </span>
+              프로필 · 설정
             </Link>
-          ))}
-        </div>
-
-        <p className="mt-3 mb-2 px-3 text-xs font-semibold text-ink-subtle">준비 중이에요</p>
-        <ul className="grid grid-cols-4 gap-2">
-          {SOON.map((s) => (
-            <li
-              key={s.label}
-              aria-disabled="true"
-              className="flex flex-col items-center gap-1 rounded-control bg-surface-muted py-3 text-[11px] font-medium text-ink-subtle"
-            >
-              <span className="opacity-70">{s.icon}</span>
-              {s.label}
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-3 space-y-0.5 border-t border-line pt-2">
-          <Link to="/settings" className={row}>
-            <span className="text-ink-muted">
-              <GearIcon />
-            </span>
-            프로필 · 설정
-          </Link>
-          <Link to="/privacy" className={row}>
-            <span className="text-ink-muted">
-              <DocIcon />
-            </span>
-            개인정보처리방침
-          </Link>
-          <Link to="/terms" className={row}>
-            <span className="text-ink-muted">
-              <DocIcon />
-            </span>
-            이용약관
-          </Link>
-          <button type="button" onClick={onLogout} className={`${rowBase} cursor-pointer text-danger hover:bg-danger-soft`}>
-            <LogoutIcon />
-            로그아웃
-          </button>
+            <Link to="/privacy" className={row}>
+              <span className="text-ink-muted">
+                <DocIcon />
+              </span>
+              개인정보처리방침
+            </Link>
+            <Link to="/terms" className={row}>
+              <span className="text-ink-muted">
+                <DocIcon />
+              </span>
+              이용약관
+            </Link>
+            <button type="button" onClick={onLogout} className={`${rowBase} cursor-pointer text-danger hover:bg-danger-soft`}>
+              <LogoutIcon />
+              로그아웃
+            </button>
+          </div>
         </div>
       </div>
     </div>

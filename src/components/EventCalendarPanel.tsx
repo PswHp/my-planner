@@ -1,7 +1,7 @@
-import { addDays, addMonths, eachDayOfInterval, endOfMonth, endOfWeek, isSameMonth, startOfMonth, startOfWeek } from 'date-fns'
+import { addDays, addMonths, isSameMonth, startOfMonth } from 'date-fns'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, COLOR_HEX, type CalendarEvent, type Task } from '../lib/api'
-import { fmt, parseDate, toDateStr, todayStr } from '../lib/date'
+import { fmt, monthGridDays, parseDate, toDateStr, todayStr } from '../lib/date'
 import { ChevronLeft, ChevronRight } from './Icons'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
@@ -46,7 +46,7 @@ export function EventCalendarPanel({
     setMonth((m) => (isSameMonth(d, m) ? m : startOfMonth(d)))
   }, [focus])
 
-  const days = useMemo(() => eachDayOfInterval({ start: startOfWeek(month), end: endOfWeek(endOfMonth(month)) }), [month])
+  const days = useMemo(() => monthGridDays(month), [month]) // 항상 6주
   const from = toDateStr(days[0])
   const to = toDateStr(days[days.length - 1])
 

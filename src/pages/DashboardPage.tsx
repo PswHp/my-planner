@@ -1,8 +1,8 @@
-import { addDays, eachDayOfInterval, endOfMonth, endOfWeek, isSameMonth, startOfMonth, startOfWeek } from 'date-fns'
+import { addDays, endOfWeek, isSameMonth, startOfMonth, startOfWeek } from 'date-fns'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { HelpIcon } from '../components/Icons'
 import { api, type CalendarEvent, type Me, type Task } from '../lib/api'
-import { parseDate, toDateStr } from '../lib/date'
+import { monthGridDays, parseDate, toDateStr } from '../lib/date'
 import { keepChecked, useTaskToggle } from '../lib/useTaskToggle'
 import { useToday } from '../lib/useToday'
 import { datedTasksForToday, tasksDueOn, undatedOpenTasks } from '../lib/tasks'
@@ -61,14 +61,7 @@ export default function DashboardPage({
   const [welcomeHidden, setWelcomeHidden] = useState(false)
   const showWelcome = user.welcomePending && guideReady && !guideOpen && guideSeen() && !welcomeHidden
 
-  const days = useMemo(
-    () =>
-      eachDayOfInterval({
-        start: startOfWeek(month),
-        end: endOfWeek(endOfMonth(month)),
-      }),
-    [month],
-  )
+  const days = useMemo(() => monthGridDays(month), [month]) // 항상 6주
   const from = toDateStr(days[0])
   const to = toDateStr(days[days.length - 1])
 

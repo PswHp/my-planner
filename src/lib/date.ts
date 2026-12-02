@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { addDays, format, startOfWeek } from 'date-fns'
 import { ko } from 'date-fns/locale'
 
 /** Date → 'YYYY-MM-DD' (로컬) */
@@ -34,3 +34,9 @@ export const formatDuration = (min: number) => {
 }
 
 export const todayStr = () => toDateStr(new Date())
+
+/** 달력 칸 — 그 달 1일이 든 주의 일요일부터 항상 6주(42일). 모든 달력이 같은 높이가 되게 */
+export const monthGridDays = (month: Date) => {
+  const start = startOfWeek(month)
+  return Array.from({ length: 42 }, (_, i) => addDays(start, i))
+}

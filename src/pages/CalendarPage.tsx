@@ -1,4 +1,4 @@
-import { addDays, addMonths, eachDayOfInterval, endOfMonth, endOfWeek, isSameMonth, startOfMonth, startOfWeek } from 'date-fns'
+import { addDays, addMonths, isSameMonth, startOfMonth } from 'date-fns'
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { DayBlocks, DayTasks } from '../components/CalendarDayPanels'
 import { EventModal } from '../components/EventModal'
@@ -8,14 +8,16 @@ import { ChevronDown, ChevronLeft, ChevronRight, RepeatIcon } from '../component
 import { MonthPickerDialog } from '../components/DateTimePicker'
 import { PageHeader } from '../components/PageHeader'
 import { api, COLOR_HEX, type CalendarEvent, type Task, type TimeBlock } from '../lib/api'
-import { fmt, parseDate, toDateStr, todayStr } from '../lib/date'
+import { fmt, monthGridDays, parseDate, toDateStr, todayStr } from '../lib/date'
 import { tasksDueOn, undatedOpenTasks } from '../lib/tasks'
 import { keepChecked, useTaskToggle } from '../lib/useTaskToggle'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 export default function CalendarPage() {
-  const [month, setMonth] = useState(() => startOfMonth(new Date()))
+  const [month, setMonthState] = useState(() => startOfMonth(new Date()))
+  /** 마지막으로 넘긴 방향 — 달력이 그쪽에서 밀려 들어옴 (처음에는 연출 없음) */
+  const [slide, setSlide] = useState<'next' | 'prev' | null>(null)
   const [selected, setSelected] = useState(todayStr())
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
@@ -25,7 +27,14 @@ export default function CalendarPage() {
   const [error, setError] = useState<string | null>(null)
   const [blocks, setBlocks] = useState<TimeBlock[]>([])
 
-  const days = useMemo(() => eachDayOfInterval({ start: startOfWeek(month), end: endOfWeek(endOfMonth(month)) }), [month])
+  const setMonth = (next: Date) => {
+    const m = startOfMonth(next)
+    if (m.getTime() === month.getTime()) return
+    setSlide(m > month ? 'next' : 'prev')
+    setMonthState(m)
+  }
+
+  const days = useMemo(() => monthGridDays(month), [month]) // 항상 6주
   const from = toDateStr(days[0])
   const to = toDateStr(days[days.length - 1])
 
@@ -94,7 +103,7 @@ export default function CalendarPage() {
     const dx = t.clientX - from.x
     const dy = t.clientY - from.y
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
-    setMonth((m) => addMonths(m, dx < 0 ? 1 : -1))
+    setMonth(addMonths(month, dx < 0 ? 1 : -1))
   }
 
   const openNew = (date: string) =>
@@ -182,7 +191,10 @@ export default function CalendarPage() {
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-7">
+          <div
+            key={toDateStr(month)}
+            className={`grid grid-cols-7 ${slide === 'next' ? 'animate-month-next' : slide === 'prev' ? 'animate-month-prev' : ''}`}
+          >
             {days.map((d, idx) => {
               const ds = toDateStr(d)
               const items = byDay.get(ds)
