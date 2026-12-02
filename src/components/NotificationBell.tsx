@@ -2,14 +2,16 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { api, type Notice } from '../lib/api'
 import { loadReadIds, markNoticesStale, onNoticesStale, requestRewardDialog, saveReadIds } from '../lib/notices'
+import { SITE } from '../lib/site'
 import { useToday } from '../lib/useToday'
 import { useDataChanged } from '../lib/quickAdd'
-import { BellIcon, CalendarIcon, CheckIcon, StarIcon } from './Icons'
+import { BellIcon, CalendarIcon, CheckIcon, HeartIcon, StarIcon } from './Icons'
 
 const KIND: Record<Notice['kind'], { icon: ReactNode; tone: string }> = {
   events: { icon: <CalendarIcon />, tone: 'bg-point-orange-soft text-point-orange-ink' },
   tasks: { icon: <CheckIcon />, tone: 'bg-point-blue-soft text-point-blue-ink' },
   reward: { icon: <StarIcon />, tone: 'bg-point-purple-soft text-point-purple-ink' },
+  message: { icon: <HeartIcon />, tone: 'bg-brand-soft text-brand-ink' },
 }
 
 /** 알림 문구 (제목은 굵게) */
@@ -35,6 +37,11 @@ function noticeText(n: Notice): { body: ReactNode; sub: string } {
       }
     case 'reward':
       return { body: '오늘의 접속 보상을 아직 안 받았어요', sub: '눌러서 보상 받기' }
+    case 'message': {
+      // created_at은 UTC 'YYYY-MM-DD HH:MM:SS' → 보는 사람의 시간대로 'M월 D일'
+      const at = new Date(n.created_at.replace(' ', 'T') + 'Z')
+      return { body: n.body, sub: `${SITE.nameKo} · ${at.getMonth() + 1}월 ${at.getDate()}일` }
+    }
   }
 }
 
@@ -104,7 +111,7 @@ export function NotificationBell() {
     setOpen(false)
     if (n.kind === 'events') navigate('/calendar')
     else if (n.kind === 'tasks') navigate('/tasks')
-    else requestRewardDialog()
+    else if (n.kind === 'reward') requestRewardDialog()
   }
 
   return (

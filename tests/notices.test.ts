@@ -1,7 +1,7 @@
 /** 상단 바 알림: 오늘 일정 요약 · 오늘 마감 할 일 · 접속 보상 미수령 */
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { client, expectStatus } from './helpers.ts'
+import { client, dbQuery, expectStatus, userIdOf } from './helpers.ts'
 
 const me = client('notices')
 const intruder = client('intruder')
@@ -79,6 +79,24 @@ describe('GET /api/notices', () => {
   test('다른 사용자의 일정 · 할 일은 세지 않음', async () => {
     const r = await noticesOn(intruder)
     assert.ok(!r.notices.some((x) => x.kind === 'events' || x.kind === 'tasks'))
+  })
+
+  test('운영자 알림: 받는 사람에게만, 14일 지난 것은 빼고, 최근 것부터 맨 앞에', async () => {
+    const uid = userIdOf('notices')
+    dbQuery(`INSERT INTO user_messages (user_id, body, created_at) VALUES
+      ('${uid}', '지난 선물', datetime('now', '-15 days')),
+      ('${uid}', '첫 번째', datetime('now', '-1 days')),
+      ('${uid}', '깜짝 선물!', datetime('now'))`)
+    const notices = (await noticesOn()).notices
+    const messages = notices.filter((x) => x.kind === 'message')
+    assert.deepEqual(
+      messages.map((m) => m.body),
+      ['깜짝 선물!', '첫 번째'],
+    )
+    assert.match(messages[0].id, /^message:\d+$/)
+    assert.match(messages[0].created_at, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/)
+    assert.equal(notices[0].kind, 'message')
+    assert.ok(!(await noticesOn(intruder)).notices.some((x) => x.kind === 'message'))
   })
 
   test('잘못된 날짜는 400', async () => {

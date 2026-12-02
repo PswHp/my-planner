@@ -72,6 +72,7 @@ export type Notice =
   | { id: string; kind: 'events'; count: number; first: { title: string; time: string } | null }
   | { id: string; kind: 'tasks'; count: number }
   | { id: string; kind: 'reward' }
+  | { id: string; kind: 'message'; body: string; created_at: string }
 
 export type Rarity = 'N' | 'R' | 'SR' | 'SSR'
 

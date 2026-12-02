@@ -3,6 +3,7 @@
  * 표를 새로 만들면 여기에 추가하세요. users 행은 따로 마지막에 지웁니다.
  */
 export const USER_TABLES = [
+  'user_messages',
   'donations',
   'coin_ledger',
   'draws',
