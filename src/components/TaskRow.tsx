@@ -64,7 +64,7 @@ const PRIORITY_CHIP: Record<number, string> = {
 }
 
 /**
- * 할 일 한 줄 — 체크박스 · 제목(누르면 수정 창) · 오른쪽 표시
+ * 할 일 한 줄 — 체크박스 · 제목(누르면 수정 창) · 메모 한 줄 · 오른쪽 표시
  * 우선순위가 있으면 왼쪽 색 띠 + 제목 앞 작은 표시, 높음은 제목을 굵게
  */
 export function TaskRow({
@@ -107,6 +107,12 @@ export function TaskRow({
           )}
           {t.title}
         </span>
+        {/* 메모 — 제목 아래 작게 한 줄 (길면 말줄임, 전체는 수정 창에서) */}
+        {t.notes && (
+          <span className={`mt-0.5 block truncate text-xs ${t.done ? 'text-ink-subtle/70' : 'text-ink-muted'}`} title={t.notes}>
+            {t.notes}
+          </span>
+        )}
       </button>
       {badge}
     </li>
