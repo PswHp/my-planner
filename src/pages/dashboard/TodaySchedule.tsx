@@ -76,13 +76,21 @@ export function TodaySchedule({
                 </span>
                 <button
                   onClick={() => onOpen(e)}
-                  className={`min-h-10 min-w-0 flex-1 truncate rounded-[10px] px-3 text-left text-sm font-medium transition hover:brightness-[0.97] ${past ? 'opacity-70' : ''}`}
+                  className={`min-h-10 min-w-0 flex-1 rounded-[10px] px-3 py-1.5 text-left text-sm font-medium transition hover:brightness-[0.97] ${past ? 'opacity-70' : ''}`}
                   style={{
                     background: `color-mix(in oklab, ${COLOR_HEX[e.color]} 17%, var(--color-field))`,
                   }}
                 >
-                  {current && <span className="sr-only">진행 중: </span>}
-                  {e.title || '제목 없음'}
+                  <span className="block truncate">
+                    {current && <span className="sr-only">진행 중: </span>}
+                    {e.title || '제목 없음'}
+                  </span>
+                  {/* 메모 — 제목 아래 작게 한 줄 (길면 말줄임, 전체는 수정 창에서) */}
+                  {e.description && (
+                    <span className="mt-0.5 block truncate text-xs font-normal text-ink-muted" title={e.description}>
+                      {e.description}
+                    </span>
+                  )}
                 </button>
               </li>
             )
