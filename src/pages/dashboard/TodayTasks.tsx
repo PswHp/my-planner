@@ -56,12 +56,58 @@ function TaskPane({ title, dot, count, children }: { title: string; dot: string;
   )
 }
 
+/**
+ * 완료 체크박스 — 둥근 네모 칸, 누르면 브랜드색으로 차오르고 체크 표시가 그려짐
+ * 눌리는 범위는 칸보다 넉넉하게(-m-1.5 p-1.5) 잡아 손가락으로도 쉽게 누를 수 있게 함
+ */
+function CheckBox({ checked, title, onToggle }: { checked: boolean; title: string; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={`${title} 완료`}
+      onClick={onToggle}
+      // 목록을 끌어서 스크롤하는 동작과 섞이지 않도록
+      onPointerDown={(e) => e.stopPropagation()}
+      className="group -m-1.5 shrink-0 cursor-pointer rounded-lg p-1.5 focus-visible:outline-2 focus-visible:outline-brand"
+    >
+      <span
+        className={`grid h-5 w-5 place-items-center rounded-md border-2 transition duration-200 group-active:scale-90 motion-reduce:transition-none ${
+          checked
+            ? 'border-brand bg-brand text-on-brand'
+            : 'border-line-strong bg-surface group-hover:border-brand group-hover:bg-brand-soft'
+        }`}
+      >
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+          <path
+            d="M3.5 8.5l3 3 6-6.5"
+            stroke="currentColor"
+            strokeWidth="2.25"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeDasharray="16"
+            strokeDashoffset={checked ? 0 : 16}
+            className="transition-[stroke-dashoffset] delay-75 duration-200 motion-reduce:transition-none"
+          />
+        </svg>
+      </span>
+    </button>
+  )
+}
+
+/** 완료된 할 일 오른쪽 표시 */
+const DoneBadge = () => (
+  <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-ink">완료</span>
+)
+
 export function TodayTasks({
   className = '',
   date,
   today,
   tasks,
   undated,
+  onToggle,
 }: {
   className?: string
   date: string
@@ -69,10 +115,13 @@ export function TodayTasks({
   tasks: Task[]
   /** 기한 없는 미완료 할 일 (오늘일 때만) */
   undated: Task[]
+  /** 체크박스를 눌러 완료 · 되돌리기 */
+  onToggle: (t: Task) => void
 }) {
   const isToday = date === today
   const done = tasks.filter((t) => t.done).length
-  const remaining = tasks.length - done + undated.length
+  const undatedOpen = undated.filter((t) => !t.done).length
+  const remaining = tasks.length - done + undatedOpen
   const label = isToday ? '오늘의 할 일' : `${fmt(parseDate(date), 'M월 d일')} 할 일`
 
   return (
@@ -82,6 +131,7 @@ export function TodayTasks({
           <ClipboardIcon />
         </span>
         {label}
+        {isToday && <span className="text-sm font-medium text-ink-subtle tabular-nums">{fmt(parseDate(date), 'M월 d일 (EEE)')}</span>}
         <span className="ml-auto text-sm font-bold text-brand-ink">
           {isToday ? (remaining > 0 ? `${remaining}개 남음` : '모두 완료!') : `${done} / ${tasks.length} 완료`}
         </span>
@@ -101,8 +151,10 @@ export function TodayTasks({
                     key={t.id}
                     className={`flex min-h-10 items-center gap-2.5 rounded-[10px] border px-3 py-2 text-sm ${t.done ? 'border-transparent' : 'border-line bg-field'}`}
                   >
-                    <span className={`h-2 w-2 shrink-0 rounded-full ${t.done ? 'bg-line-strong' : 'bg-point-blue'}`} aria-hidden="true" />
-                    <span className={`line-clamp-2 min-w-0 flex-1 leading-snug ${t.done ? 'text-ink-subtle line-through' : ''}`}>
+                    <CheckBox checked={!!t.done} title={t.title} onToggle={() => onToggle(t)} />
+                    <span
+                      className={`line-clamp-2 min-w-0 flex-1 leading-snug transition-colors ${t.done ? 'text-ink-subtle line-through decoration-2' : ''}`}
+                    >
                       {t.title}
                     </span>
                     {due ? (
@@ -112,7 +164,7 @@ export function TodayTasks({
                         {due.text}
                       </span>
                     ) : (
-                      <span className="shrink-0 text-[11px] font-semibold text-ink-subtle">완료</span>
+                      <DoneBadge />
                     )}
                   </li>
                 )
@@ -125,17 +177,25 @@ export function TodayTasks({
           )}
 
           {undated.length > 0 && (
-            <TaskPane title="기한 없음" dot="bg-point-purple" count={undated.length}>
+            <TaskPane title="기한 없음" dot="bg-point-purple" count={undatedOpen}>
               {undated.map((t) => (
                 <li
                   key={t.id}
-                  className="flex min-h-10 items-center gap-2.5 rounded-[10px] border border-dashed border-line-strong px-3 py-2 text-sm"
+                  className={`flex min-h-10 items-center gap-2.5 rounded-[10px] border px-3 py-2 text-sm ${t.done ? 'border-transparent' : 'border-dashed border-line-strong'}`}
                 >
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-point-purple" aria-hidden="true" />
-                  <span className="line-clamp-2 min-w-0 flex-1 leading-snug">{t.title}</span>
-                  <span className="shrink-0 rounded-full bg-point-purple-soft px-2 py-0.5 text-[11px] font-semibold text-point-purple-ink">
-                    기한 없음
+                  <CheckBox checked={!!t.done} title={t.title} onToggle={() => onToggle(t)} />
+                  <span
+                    className={`line-clamp-2 min-w-0 flex-1 leading-snug transition-colors ${t.done ? 'text-ink-subtle line-through decoration-2' : ''}`}
+                  >
+                    {t.title}
                   </span>
+                  {t.done ? (
+                    <DoneBadge />
+                  ) : (
+                    <span className="shrink-0 rounded-full bg-point-purple-soft px-2 py-0.5 text-[11px] font-semibold text-point-purple-ink">
+                      기한 없음
+                    </span>
+                  )}
                 </li>
               ))}
             </TaskPane>
