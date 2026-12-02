@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router'
 import { api, type Balance, type WelcomeClaim } from '../lib/api'
 import { play } from '../lib/sound'
 import { HeroScene } from './Guide'
@@ -11,6 +12,7 @@ const WELCOME_COINS = 5000
 /**
  * 첫 가입 환영 코인 — 사용법 안내가 끝난 뒤 한 번, 반가운 인사와 함께 5,000코인
  * 지급은 서버(POST /api/rewards/welcome)에서 계정당 한 번만 합니다. 받기 전에 닫으면 다음 방문 때 다시 보입니다.
+ * 바깥 클릭 · Esc로는 닫히지 않고, 버튼(확인 / 상점 바로가기)으로만 닫힙니다. 두 버튼 모두 코인을 받습니다.
  */
 export function WelcomeBonus({
   animal,
@@ -25,9 +27,10 @@ export function WelcomeBonus({
   /** 받지 않고 닫기 (오류 때) */
   onLater: () => void
 }) {
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'ok' | 'shop' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const primaryRef = useRef<HTMLButtonElement>(null)
+  const navigate = useNavigate()
 
   useEffect(() => {
     primaryRef.current?.focus()
@@ -38,17 +41,18 @@ export function WelcomeBonus({
     }
   }, [])
 
-  const claim = async () => {
+  const claim = async (to: 'ok' | 'shop') => {
     if (busy) return
-    setBusy(true)
+    setBusy(to)
     setError(null)
     try {
       const r = await api.post<WelcomeClaim>('/rewards/welcome', {})
       if (r.granted) play('reward')
       onDone(r.balance)
+      if (to === 'shop') navigate('/shop')
     } catch (e) {
       setError((e as Error).message)
-      setBusy(false)
+      setBusy(null)
     }
   }
 
@@ -80,14 +84,32 @@ export function WelcomeBonus({
           {error && <p className="alert-error mt-3 text-left">{error}</p>}
 
           <div className="mt-4 flex gap-2">
-            {error && (
-              <button type="button" className="btn-secondary flex-1" onClick={onLater}>
-                나중에 받기
-              </button>
+            {error ? (
+              <>
+                <button type="button" className="btn-secondary flex-1" onClick={onLater}>
+                  나중에 받기
+                </button>
+                <button type="button" className="btn-primary flex-1" onClick={() => claim('ok')} disabled={busy !== null}>
+                  {busy ? '받는 중…' : '다시 받기'}
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="btn-secondary min-h-12 flex-1" onClick={() => claim('ok')} disabled={busy !== null}>
+                  {busy === 'ok' ? '받는 중…' : '확인'}
+                </button>
+                {/* 더 크게 · 파란 배경 (테마와 상관없이 같은 파랑, 흰 글자 대비 5:1 이상) */}
+                <button
+                  ref={primaryRef}
+                  type="button"
+                  className="btn-primary min-h-12 flex-[2] bg-[#3a6ea5] text-base font-bold text-white hover:bg-[#305d8c]"
+                  onClick={() => claim('shop')}
+                  disabled={busy !== null}
+                >
+                  {busy === 'shop' ? '받는 중…' : '상점 바로가기'}
+                </button>
+              </>
             )}
-            <button ref={primaryRef} type="button" className="btn-primary flex-1" onClick={claim} disabled={busy}>
-              {busy ? '받는 중…' : error ? '다시 받기' : '고마워요, 받을게요!'}
-            </button>
           </div>
         </section>
       </div>
