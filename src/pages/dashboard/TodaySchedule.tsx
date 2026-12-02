@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { CalendarIcon } from '../../components/Icons'
 import { FLOWER, PixelArt } from '../../components/Pixel'
@@ -27,7 +28,12 @@ export function TodaySchedule({
   /** 다른 날을 볼 때 그날 마감인 할 일 개수 (0이면 표시 안 함) */
   dueTasks?: number
 }) {
-  const now = toDateTimeStr(new Date())
+  // 30초마다 다시 그려서 '진행 중' 강조와 지난 일정 표시가 시간에 맞게 바뀜
+  const [now, setNow] = useState(() => toDateTimeStr(new Date()))
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(toDateTimeStr(new Date())), 30_000)
+    return () => window.clearInterval(id)
+  }, [])
   const label = date === today ? '오늘의 일정' : `${fmt(parseDate(date), 'M월 d일')} 일정`
 
   return (
@@ -43,16 +49,31 @@ export function TodaySchedule({
         <Empty sprite={<PixelArt sprite={FLOWER} scale={4} />} text="등록된 일정이 없어요." />
       ) : (
         <ol className="relative max-h-80 space-y-1.5 overflow-y-auto">
-          <span className="absolute top-3 bottom-3 left-[4px] w-px bg-line-strong" aria-hidden="true" />
+          <span className="absolute top-3 bottom-3 left-[10px] w-px bg-line-strong" aria-hidden="true" />
           {events.map((e) => {
             const past = e.end_at < now
+            // 지금 진행 중 (종일 일정 제외) — 빨간 둥근 테두리로 감쌈
+            const current = !e.all_day && e.start_at <= now && now < e.end_at
             const time = e.all_day ? '종일' : e.start_at.slice(0, 10) < date ? '계속' : e.start_at.slice(11)
+            // 끝나는 시간 — 그날 끝나면 시각, 다음 날 이후에 끝나면 끝나는 날짜 (종일 일정은 표시 안 함)
+            const end = e.all_day ? null : e.end_at.slice(0, 10) > date ? fmt(parseDate(e.end_at.slice(0, 10)), 'M/d') : e.end_at.slice(11)
             return (
-              <li key={e.id} className="relative flex items-center gap-3">
+              <li
+                key={e.id}
+                className={`relative flex items-center gap-3 rounded-[12px] border-2 px-1 py-0.5 ${current ? 'border-danger' : 'border-transparent'}`}
+                aria-current={current ? 'time' : undefined}
+              >
                 <span
                   className={`z-10 h-[9px] w-[9px] shrink-0 rounded-full ring-4 ring-surface ${past ? 'bg-line-strong' : 'bg-point-orange'}`}
                 />
-                <span className={`w-11 shrink-0 text-sm tabular-nums ${past ? 'text-ink-subtle' : 'font-medium text-ink'}`}>{time}</span>
+                <span className={`flex w-11 shrink-0 flex-col tabular-nums ${past ? 'text-ink-muted' : 'text-ink'}`}>
+                  <span className={`text-sm leading-tight ${past ? '' : 'font-medium'}`}>{time}</span>
+                  {end && (
+                    <span className="text-xs leading-tight font-medium">
+                      <span className="sr-only">끝 </span>~{end}
+                    </span>
+                  )}
+                </span>
                 <button
                   onClick={() => onOpen(e)}
                   className={`min-h-10 min-w-0 flex-1 truncate rounded-[10px] px-3 text-left text-sm font-medium transition hover:brightness-[0.97] ${past ? 'opacity-70' : ''}`}
@@ -60,6 +81,7 @@ export function TodaySchedule({
                     background: `color-mix(in oklab, ${COLOR_HEX[e.color]} 17%, var(--color-field))`,
                   }}
                 >
+                  {current && <span className="sr-only">진행 중: </span>}
                   {e.title || '제목 없음'}
                 </button>
               </li>
