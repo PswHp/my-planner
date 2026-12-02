@@ -63,6 +63,8 @@ export interface Me extends User {
   /** 동물별 착용 액세서리 id { 동물 id: [액세서리 id] } */
   outfits: Record<string, string[]>
   dailyReward: { date: string; claimed: boolean }
+  /** 첫 가입 환영 코인을 아직 받지 않았으면 true */
+  welcomePending: boolean
 }
 
 /** GET /api/notices — 상단 바 알림 (앱을 열 때 서버가 계산) */
@@ -96,6 +98,14 @@ export interface Balance {
   diamonds: number
   dailyBoxes: number
   pity: number
+}
+
+/** POST /api/rewards/welcome — 첫 가입 환영 코인 (계정당 1회) */
+export interface WelcomeClaim {
+  /** 이번 요청으로 받았으면 true (이미 받았으면 false) */
+  granted: boolean
+  coins: number
+  balance: Balance
 }
 
 /** POST /api/rewards/daily — 첫 접속 보상 (250코인 + 일일 상자 1개) */

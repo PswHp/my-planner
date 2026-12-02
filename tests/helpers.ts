@@ -51,6 +51,7 @@ export const TEST_USERS = [
   'bystander',
   'taskScope',
   'streak',
+  'welcome',
 ] as const
 export type TestUser = (typeof TEST_USERS)[number]
 

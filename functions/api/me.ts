@@ -11,7 +11,7 @@ import { USER_TABLES } from '../_lib/userTables'
 
 /**
  * GET /api/me — 로그인 사용자 + 지갑(코인 · 기부 가능 코인 · 다이아) + 일일 상자 · SSR 선택 누적
- *  + 대표 동물 · 가진 동물 · 동물별 착용 액세서리 + 보호소 배지 + 오늘 접속 보상 수령 여부
+ *  + 대표 동물 · 가진 동물 · 동물별 착용 액세서리 + 보호소 배지 + 오늘 접속 보상 수령 여부 + 첫 가입 환영 코인 대기 여부
  * (페이지를 열 때 한 번만 호출되므로 보상 확인용 API를 따로 부르지 않음)
  * 앱을 열 때마다 보관 기간이 지난 탈퇴 기록도 함께 정리합니다.
  */
@@ -25,6 +25,7 @@ export const onRequestGet: Handler = async ({ env, data }) => {
     db
       .prepare(
         `SELECT u.coins, u.coins_donatable AS donatable, u.diamonds, u.daily_boxes AS dailyBoxes, u.pity, u.animal,
+                u.welcome_claimed AS welcomeClaimed,
                 EXISTS(SELECT 1 FROM daily_logins WHERE user_id = u.id AND login_date = ?2) AS claimed
            FROM users u WHERE u.id = ?1`,
       )
@@ -48,6 +49,7 @@ export const onRequestGet: Handler = async ({ env, data }) => {
       dailyBoxes: number
       pity: number
       animal: string
+      welcomeClaimed: number
       claimed: number
     }[]
   )[0]
@@ -64,6 +66,8 @@ export const onRequestGet: Handler = async ({ env, data }) => {
     outfits: toOutfits(equips.results as { animal: string; accessory_id: string }[]),
     badge: badgeOfRank(rankRow),
     dailyReward: { date, claimed: row?.claimed === 1 },
+    /** 첫 가입 환영 코인을 아직 받지 않았으면 true (POST /api/rewards/welcome) */
+    welcomePending: row?.welcomeClaimed === 0,
   })
 }
 

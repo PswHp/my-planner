@@ -164,8 +164,8 @@ export function Guide({ animal, outfit, onClose }: { animal: string; outfit?: st
   )
 }
 
-/** 첫 인사 장면 — 대시보드 '나의 동물' 카드와 같은 하늘 · 풀밭 위에 동물 친구를 크게 */
-function HeroScene({ animal, outfit }: { animal: string; outfit?: string[] }) {
+/** 첫 인사 장면 — 대시보드 '나의 동물' 카드와 같은 하늘 · 풀밭 위에 동물 친구를 크게 (환영 코인 창에서도 씀) */
+export function HeroScene({ animal, outfit }: { animal: string; outfit?: string[] }) {
   return (
     <div className="relative mb-4 h-44 overflow-hidden rounded-[14px] bg-gradient-to-b from-sky to-sky-end" aria-hidden="true">
       <PixelArt sprite={CLOUD} scale={3} className="absolute top-4 left-[12%] opacity-90 dark:!opacity-25" />

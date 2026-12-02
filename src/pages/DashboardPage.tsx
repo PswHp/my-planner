@@ -9,6 +9,7 @@ import { datedTasksForToday, tasksDueOn, undatedOpenTasks } from '../lib/tasks'
 import { EventModal } from '../components/EventModal'
 import { TaskModal } from '../components/TaskModal'
 import { Guide } from '../components/Guide'
+import { WelcomeBonus } from '../components/WelcomeBonus'
 import { guideSeen, markGuideSeen } from '../lib/guide'
 import { useDataChanged, useQuickAddDate } from '../lib/quickAdd'
 import { Greeting } from './dashboard/Greeting'
@@ -55,6 +56,10 @@ export default function DashboardPage({
     markGuideSeen()
     setGuideOpen(false)
   }
+
+  // 첫 가입 환영 코인 — 일일 보상 → 사용법 안내가 끝난 뒤에 (받기 전에 닫으면 다음 방문 때 다시)
+  const [welcomeHidden, setWelcomeHidden] = useState(false)
+  const showWelcome = user.welcomePending && guideReady && !guideOpen && guideSeen() && !welcomeHidden
 
   const days = useMemo(
     () =>
@@ -240,6 +245,15 @@ export default function DashboardPage({
       )}
 
       {guideOpen && <Guide animal={user.animal} outfit={user.outfits[user.animal]} onClose={closeGuide} />}
+
+      {showWelcome && (
+        <WelcomeBonus
+          animal={user.animal}
+          outfit={user.outfits[user.animal]}
+          onDone={(balance) => onUserPatch({ ...balance, welcomePending: false })}
+          onLater={() => setWelcomeHidden(true)}
+        />
+      )}
     </div>
   )
 }

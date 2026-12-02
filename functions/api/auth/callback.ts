@@ -86,9 +86,11 @@ export const onRequestGet: Handler = async ({ env, request }) => {
   const now = Date.now()
   await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO users (id, email, name, picture) VALUES (?, ?, ?, ?)
+      // 새 가입이면 환영 코인 대기(welcome_claimed = 0). 단, 최근 탈퇴 기록이 있는 계정이 다시 가입하면 받은 것으로 둠
+      `INSERT INTO users (id, email, name, picture, welcome_claimed)
+       VALUES (?1, ?2, ?3, ?4, EXISTS (SELECT 1 FROM deleted_users WHERE id_hash = ?5))
        ON CONFLICT(id) DO UPDATE SET email = excluded.email, name = excluded.name, picture = excluded.picture`,
-    ).bind(claims.sub, clip(claims.email, 320), clip(claims.name, 200), clip(claims.picture, 1000)),
+    ).bind(claims.sub, clip(claims.email, 320), clip(claims.name, 200), clip(claims.picture, 1000), await sha256(claims.sub)),
     env.DB.prepare('INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)').bind(
       await sha256(token),
       claims.sub,

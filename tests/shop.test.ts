@@ -321,3 +321,29 @@ describe('개발용 다이아', () => {
     expectStatus(await client('shop').post('/api/dev/diamonds'), 404)
   })
 })
+
+describe('첫 가입 환영 코인', () => {
+  const me = client('welcome')
+
+  test('새 사용자는 대기 중 → 동시에 여러 번 요청해도 5000코인(기부 불가)을 한 번만 받음', async () => {
+    const before = await me.get('/api/me')
+    expectStatus(before, 200)
+    assert.equal(before.body.welcomePending, true)
+
+    const tries = await Promise.all([me.post('/api/rewards/welcome'), me.post('/api/rewards/welcome'), me.post('/api/rewards/welcome')])
+    tries.forEach((r) => expectStatus(r, 200))
+    assert.equal(tries.filter((r) => r.body.granted).length, 1)
+
+    const w = wallet('welcome')
+    assert.deepEqual([w.coins, w.donatable], [5000, 0])
+    const sum = ledgerSum('welcome')
+    assert.deepEqual([sum.coins, sum.donatable], [w.coins, w.donatable], '출처 기록 합계 = 잔액')
+
+    const after = await me.get('/api/me')
+    assert.equal(after.body.welcomePending, false)
+    const again = await me.post('/api/rewards/welcome')
+    expectStatus(again, 200)
+    assert.equal(again.body.granted, false)
+    assert.equal(again.body.balance.coins, 5000)
+  })
+})

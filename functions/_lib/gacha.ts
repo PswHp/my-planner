@@ -67,6 +67,8 @@ export const dupCoins = (source: 'daily' | 'coin', kind: Kind, rarity: Rarity) =
 
 /** 매일 첫 접속 보상 */
 export const DAILY_LOGIN_COINS = 250
+/** 첫 가입 환영 코인 (계정당 1회, 기부 불가) */
+export const WELCOME_COINS = 5000
 /** 다이아 1개 = 코인 10개 */
 export const COINS_PER_DIAMOND = 10
 
